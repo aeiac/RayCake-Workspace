@@ -244,7 +244,8 @@
 <style scoped>
 	.window {
 		position: absolute;
-		user-select: text;
+		user-select: none;
+		-webkit-user-select: none;
 		transition: width 0.2s, height 0.2s, border-radius 0.2s;
 	}
 
@@ -345,7 +346,6 @@
 		min-height: 0;
 		overflow: auto;
 		background: rgba(248, 248, 250, 0.76);
-		user-select: text;
 	}
 
 	.content::-webkit-scrollbar {

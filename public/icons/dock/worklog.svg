@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="wlBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#32ade6"/>
+      <stop offset="100%" stop-color="#007aff"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#wlBg)"/>
+  <rect x="11" y="13" width="42" height="38" rx="7" fill="rgba(255,255,255,0.94)"/>
+  <!-- Markdown 经典 M↓ 标志 -->
+  <path d="M18 41V23h4.2l5.8 7.6 5.8-7.6H38v18h-4.2V30.2L28 37.6l-5.8-7.4V41H18z" fill="#1d1d1f"/>
+  <path d="M44.5 23v11.5h3.2L42.8 41l-4.9-6.5h3.2V23h3.4z" fill="#007aff"/>
+</svg>

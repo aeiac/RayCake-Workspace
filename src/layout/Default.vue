@@ -9,9 +9,12 @@
 	import Bar from '../components/Navigation/Index.vue'
 	import Menubar from '../components/menubar/Index.vue'
 	import WindowBox from '../components/window/WindowBox.vue'
+	import SpotlightSearch from '../components/spotlight/SpotlightSearch.vue'
+	import DesktopWidgets from '../components/widgets/DesktopWidgets.vue'
 	import { extractPaginateData } from '../api/article'
 	import {
 		getDockList,
+		sortDockItems,
 		DEFAULT_DOCK_ITEMS,
 		DOCK_UPDATED_EVENT
 	} from '../api/system'
@@ -21,20 +24,32 @@
 		article: defineAsyncComponent(() => import('../views/Article/Index.vue')),
 		system: defineAsyncComponent(() => import('../views/System/Index.vue')),
 		log: defineAsyncComponent(() => import('../views/Log/Index.vue')),
+		guestbook: defineAsyncComponent(() => import('../views/Guestbook/Index.vue')),
+		worklog: defineAsyncComponent(() => import('../views/WorkLog/Index.vue')),
+		workbench: defineAsyncComponent(() => import('../views/Workbench/Index.vue')),
+		files: defineAsyncComponent(() => import('../views/Files/Index.vue')),
+		trash: defineAsyncComponent(() => import('../views/Trash/Index.vue')),
 		home: defineAsyncComponent(() => import('../views/Home/Index.vue')),
 	}
 
 	const windows = ref([])
 	let idCount = 0
 	const dockItems = ref([...DEFAULT_DOCK_ITEMS])
+	const spotlightVisible = ref(false)
 
-	// 计算当前已打开窗口对应的 Dock 索引
+	// 计算当前已打开窗口对应的 Dock 索引与固定区标识
 	const activeDockIndices = computed(() => {
 		const openModules = new Set(windows.value.map(w => w.moduleKey))
 		return dockItems.value
 			.map((item, idx) => (openModules.has(item.path_url) ? idx : -1))
 			.filter(idx => idx !== -1)
 	})
+
+	const activeFixedKeys = computed(() =>
+		windows.value
+			.map(w => w.moduleKey)
+			.filter(k => k === 'files' || k === 'trash')
+	)
 
 	async function loadDockItems() {
 		try {
@@ -90,6 +105,20 @@
 		openModuleWindow(target, item.name || '应用窗口')
 	}
 
+	async function handleDockReorder(newList) {
+		dockItems.value = newList
+		const numericIds = newList
+			.map(item => Number(item.id))
+			.filter(id => Number.isInteger(id) && id > 0)
+		if (numericIds.length > 0) {
+			try {
+				await sortDockItems(numericIds)
+			} catch (error) {
+				console.error('保存 Dock 排序失败:', error)
+			}
+		}
+	}
+
 	function closeWindow(id) {
 		windows.value = windows.value.filter(w => w.id !== id)
 	}
@@ -120,20 +149,45 @@
 		}
 	}
 
+	function handleFixedDockClick(fixedItem) {
+		if (!fixedItem?.moduleKey) return
+		openModuleWindow(fixedItem.moduleKey, fixedItem.name)
+	}
+
+	function handleSpotlightOpen({ moduleKey, title }) {
+		const existing = windows.value.find(w => w.moduleKey === moduleKey)
+		if (existing) {
+			bringToFront(existing.id)
+		} else {
+			openModuleWindow(moduleKey, title)
+		}
+	}
+
+	function handleGlobalKeydown(e) {
+		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+			e.preventDefault()
+			spotlightVisible.value = !spotlightVisible.value
+		}
+	}
+
 	onMounted(() => {
 		loadDockItems()
 		window.addEventListener(DOCK_UPDATED_EVENT, loadDockItems)
+		window.addEventListener('keydown', handleGlobalKeydown)
 	})
 
 	onUnmounted(() => {
 		window.removeEventListener(DOCK_UPDATED_EVENT, loadDockItems)
+		window.removeEventListener('keydown', handleGlobalKeydown)
 	})
 </script>
 
 <template>
 	<div class="desktop-top">
-		<Bar @avatar-click="openUserWindow" />
+		<Bar @avatar-click="openUserWindow" @open-spotlight="spotlightVisible = true" />
 	</div>
+
+	<DesktopWidgets />
 
 	<div v-for="win in windows" :key="win.id" class="window-box-wrapper" :style="{ zIndex: windows.indexOf(win) + 1 }">
 		<WindowBox :title="win.title" :component="win.component" :left="win.left" :top="win.top"
@@ -141,7 +195,17 @@
 			@mousedown="bringToFront(win.id)" :style="{ zIndex: windows.indexOf(win) + 1 }" />
 	</div>
 
-	<Menubar :items="dockItems" :clickedIndices="activeDockIndices" @icon-click="handleDockClick" @icon-close="closeWindow" />
+	<Menubar
+		:items="dockItems"
+		:clickedIndices="activeDockIndices"
+		:activeFixedKeys="activeFixedKeys"
+		@icon-click="handleDockClick"
+		@fixed-click="handleFixedDockClick"
+		@icon-close="closeWindow"
+		@reorder="handleDockReorder"
+	/>
+
+	<SpotlightSearch v-model:visible="spotlightVisible" @open-module="handleSpotlightOpen" />
 </template>
 <style>
 	.desktop-top {

@@ -9,6 +9,9 @@ export const DOCK_MODULE_OPTIONS = [
 	{ value: 'article', label: '文章管理窗口' },
 	{ value: 'system', label: '系统管理窗口' },
 	{ value: 'log', label: '日志与数据看板窗口' },
+	{ value: 'guestbook', label: '留言板审核窗口' },
+	{ value: 'worklog', label: '工作日志（Markdown）窗口' },
+	{ value: 'workbench', label: '个人工作台窗口' },
 	{ value: 'home', label: '个人设置窗口' },
 	{ value: 'external', label: '外部链接（新窗口打开）' },
 ]
@@ -27,6 +30,8 @@ export const PRESET_DOCK_ICONS = [
 	{ name: '备忘录 / 文章', url: '/icons/dock/notes.svg' },
 	{ name: '访达 / 系统', url: '/icons/dock/finder.svg' },
 	{ name: '日志 / 可视化', url: '/icons/dock/logs.svg' },
+	{ name: '工作日志 / Markdown', url: '/icons/dock/worklog.svg' },
+	{ name: '工作台 / 个人成长', url: '/icons/dock/workbench.svg' },
 	{ name: '设置 / 个人', url: '/icons/dock/settings.svg' },
 	{ name: '浏览器 / 博客', url: '/icons/dock/safari.svg' },
 	{ name: '信息 / 评论', url: '/icons/dock/messages.svg' },
@@ -52,6 +57,24 @@ export const DEFAULT_DOCK_ITEMS = [
 		name: '日志',
 		icon_url: '/icons/dock/logs.svg',
 		path_url: 'log',
+	},
+	{
+		id: 'default-guestbook',
+		name: '留言板',
+		icon_url: '/icons/dock/messages.svg',
+		path_url: 'guestbook',
+	},
+	{
+		id: 'default-worklog',
+		name: '工作日志',
+		icon_url: '/icons/dock/worklog.svg',
+		path_url: 'worklog',
+	},
+	{
+		id: 'default-workbench',
+		name: '工作台',
+		icon_url: '/icons/dock/workbench.svg',
+		path_url: 'workbench',
 	},
 ]
 
@@ -81,3 +104,7 @@ export const updateDockItem = (layoutId, data) =>
 /** 删除 Dock 配置 */
 export const deleteDockItem = (layoutId) =>
 	apiClient.post(`/system/layout/delete/${layoutId}`)
+
+/** 批量保存 Dock 排序 */
+export const sortDockItems = (ids) =>
+	apiClient.post('/system/layout/sort', { ids })

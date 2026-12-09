@@ -1,5 +1,8 @@
 <template>
   <div class="mac-page">
+    <!-- 近一年文章更新记录热力图 -->
+    <ArticleHeatmap ref="heatmapRef" />
+
     <!-- 搜索表单 -->
     <div class="mac-toolbar-card">
       <el-form :inline="true" :model="filters" @submit.prevent>
@@ -95,7 +98,30 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="sort" label="排序" width="70" align="center" />
+      <el-table-column prop="sort" label="排序" width="65" align="center" />
+      <el-table-column label="点赞" width="90" align="center">
+        <template #default="{ row }">
+          <button
+            type="button"
+            class="like-btn"
+            :class="{ liked: row._liked }"
+            title="点击点赞 / 取消点赞"
+            @click="handleToggleLike(row)"
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" class="heart-icon">
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+              />
+            </svg>
+            <span>{{ row.likes_count ?? 0 }}</span>
+          </button>
+        </template>
+      </el-table-column>
+      <el-table-column label="阅读" width="75" align="center">
+        <template #default="{ row }">
+          <span class="views-num">{{ row.views_count ?? 0 }}</span>
+        </template>
+      </el-table-column>
       <el-table-column prop="published_at" label="发布时间" width="155">
         <template #default="{ row }">
           {{ row.published_at || '-' }}
@@ -295,6 +321,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import ArticleHeatmap from './ArticleHeatmap.vue'
 import {
   ARTICLE_STATUS,
   ARTICLE_STATUS_OPTIONS,
@@ -304,10 +331,12 @@ import {
   getArticleDetail,
   updateArticle,
   syncArticleTags,
+  toggleArticleLike,
   getArticleTypeTree,
   getAllActiveTags,
 } from '../../../api/article'
 
+const heatmapRef = ref(null)
 const loading = ref(false)
 const batchLoading = ref(false)
 const articles = ref([])
@@ -503,6 +532,7 @@ async function onSave() {
       ElMessage.success('文章更新成功')
       showDialog.value = false
       fetchArticles()
+      heatmapRef.value?.refresh()
     } else {
       ElMessage.error(res?.msg || '更新失败')
     }
@@ -557,6 +587,21 @@ async function onSaveTags() {
   }
 }
 
+async function handleToggleLike(row) {
+  try {
+    const res = await toggleArticleLike(row.id)
+    if (res?.code === 200 && res.data) {
+      row.likes_count = Number(res.data.likes_count ?? row.likes_count ?? 0)
+      row._liked = Boolean(res.data.liked)
+      ElMessage.success(res.msg || (row._liked ? '点赞成功' : '已取消点赞'))
+    } else {
+      ElMessage.error(res?.msg || '点赞操作失败')
+    }
+  } catch (error) {
+    ElMessage.error(error?.msg || error?.message || '点赞操作失败')
+  }
+}
+
 async function changeStatus(row, targetStatus) {
   try {
     const res = await updateArticle(row.id, { status: targetStatus })
@@ -586,6 +631,7 @@ function onDelete(row) {
         if (res?.code === 200) {
           ElMessage.success('删除成功')
           fetchArticles()
+          heatmapRef.value?.refresh()
         } else {
           ElMessage.error(res?.msg || '删除失败')
         }
@@ -663,5 +709,43 @@ onMounted(async () => {
   font-size: 13px;
   color: var(--mac-text-secondary, #6e6e73);
   margin-left: 4px;
+}
+
+.like-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 59, 48, 0.22);
+  background: rgba(255, 59, 48, 0.06);
+  color: #ff3b30;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.like-btn:hover {
+  background: rgba(255, 59, 48, 0.14);
+  transform: scale(1.04);
+}
+
+.like-btn.liked {
+  background: #ff3b30;
+  border-color: #ff3b30;
+  color: #ffffff;
+}
+
+.heart-icon {
+  fill: currentColor;
+}
+
+.views-num {
+  font-size: 13px;
+  color: var(--mac-text-secondary, #6e6e73);
+  font-variant-numeric: tabular-nums;
 }
 </style>

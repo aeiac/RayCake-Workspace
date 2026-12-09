@@ -194,6 +194,8 @@ const overview = reactive({
   level1_categories: 0,
   level2_categories: 0,
   total_tags: 0,
+  total_likes: 0,
+  total_views: 0,
 })
 
 const dailyTrend = ref([])
@@ -231,6 +233,12 @@ const kpiCards = computed(() => [
     value: overview.total_tags,
     sub: '支持多对多文章聚合',
     color: '#34c759',
+  },
+  {
+    label: '总点赞 / 阅读',
+    value: `${overview.total_likes} / ${overview.total_views}`,
+    sub: '全站文章累计互动量',
+    color: '#ff2d55',
   },
 ])
 

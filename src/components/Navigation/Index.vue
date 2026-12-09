@@ -23,6 +23,12 @@
 
     <!-- 右侧状态图标 -->
     <div class="mac-navbar-right">
+      <span class="status-icon" title="Spotlight 聚焦搜索 (Ctrl+K)" @click="$emit('open-spotlight')">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+      </span>
       <span class="status-icon" title="音量">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />

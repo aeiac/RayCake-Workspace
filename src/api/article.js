@@ -98,6 +98,10 @@ export const extractPaginateData = (payload) => {
 export const getArticleList = (params = {}) =>
 	apiClient.get('/article/list', { params })
 
+/** 获取近一年文章更新记录热力图数据 */
+export const getArticleHeatmap = () =>
+	apiClient.get('/article/heatmap')
+
 /** 获取文章详情（含所属一级/二级分类与标签） */
 export const getArticleDetail = (articleId) =>
 	apiClient.get(`/article/detail/${articleId}`)
@@ -113,6 +117,10 @@ export const updateArticle = (articleId, data) =>
 /** 单独同步文章标签 */
 export const syncArticleTags = (articleId, tagIds) =>
 	apiClient.post(`/article/tags/${articleId}`, { tag_ids: tagIds })
+
+/** 文章点赞 / 取消点赞 */
+export const toggleArticleLike = (articleId) =>
+	apiClient.post(`/article/like/${articleId}`)
 
 // =======================
 // 文章分类接口（一级 / 二级）

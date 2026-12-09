@@ -26,6 +26,27 @@ body {
   font-family: var(--mac-font);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 仅对输入框、富文本编辑器、表格数据单元格与日志 JSON 放行选中复制 */
+input,
+textarea,
+[contenteditable="true"],
+.w-e-text-container,
+.w-e-text-container *,
+.el-table__body .cell,
+pre,
+code,
+.selectable {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* 禁止图片拖拽产生蓝色选中高亮 */
+img {
+  -webkit-user-drag: none;
 }
 
 /* macOS 风格液体玻璃：折射层、染色层、高光层叠在内容下面，文字本身不被扭曲。 */
