@@ -1,70 +1,37 @@
 <template>
-  <svg style="display: none">
-    <filter id="glass-distortion" x="0%" y="0%" width="100%" height="100%" filterUnits="objectBoundingBox">
-      <feTurbulence type="fractalNoise" baseFrequency="0.001 0.005" numOctaves="1" seed="17" result="turbulence" />
-      <feComponentTransfer in="turbulence" result="mapped">
-        <feFuncR type="gamma" amplitude="1" exponent="10" offset="0.5" />
-        <feFuncG type="gamma" amplitude="0" exponent="1" offset="0" />
-        <feFuncB type="gamma" amplitude="0" exponent="1" offset="0.5" />
-      </feComponentTransfer>
-      <feGaussianBlur in="turbulence" stdDeviation="3" result="softMap" />
-      <feSpecularLighting in="softMap" surfaceScale="5" specularConstant="1" specularExponent="100" lighting-color="white" result="specLight">
-        <fePointLight x="-200" y="-200" z="300" />
-      </feSpecularLighting>
-      <feComposite in="specLight" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="litImage" />
-      <feDisplacementMap in="SourceGraphic" in2="softMap" scale="200" xChannelSelector="R" yChannelSelector="G" />
-    </filter>
-  </svg>
-
   <div class="wrapper">
-    <div class="liquidGlass-wrapper">
-      <div class="liquidGlass-inner">
-        <div class="liquidGlass-effect"></div>
-        <div class="liquidGlass-tint"></div>
-        <div class="liquidGlass-shine"></div>
-        <div class="liquidGlass-text">
-          <div class="dock">
-            <template v-for="(icon, index) in icons" :key="index">
-              <div class="icon-container">
-                <img
-                  :src="icon"
-                  alt="App Icon"
-                  @click="handleClick(index)"
-                  @mouseenter="hoverIndex = index"
-                  @mouseleave="hoverIndex = null"
-                  :style="getIconStyle(index)"
-                  :class="{ hovered: hoverIndex === index }"
-                />
-                <div v-show="clickedIndices.includes(index)" class="dot-indicator"></div>
-              </div>
-            </template>
+    <LiquidGlass variant="dock">
+      <div class="dock">
+        <template v-for="(item, index) in items" :key="item.id ?? index">
+          <div class="icon-container">
+            <span v-if="hoverIndex === index && item.name" class="dock-tooltip">
+              {{ item.name }}
+            </span>
+            <img
+              :src="item.icon_url"
+              :alt="item.name || 'App Icon'"
+              @click="handleClick(index)"
+              @mouseenter="hoverIndex = index"
+              @mouseleave="hoverIndex = null"
+              :style="getIconStyle(index)"
+              :class="{ hovered: hoverIndex === index }"
+            />
+            <div v-show="clickedIndices.includes(index)" class="dot-indicator"></div>
           </div>
-        </div>
+        </template>
       </div>
-    </div>
+    </LiquidGlass>
   </div>
 </template>
 
 <script setup>
 import { ref } from 'vue'
+import LiquidGlass from '../glass/LiquidGlass.vue'
 
-const props = defineProps({
-  icons: {
+defineProps({
+  items: {
     type: Array,
-    default: () => [
-	  'https://raw.githubusercontent.com/lucasromerodb/liquid-glass-effect-macos/refs/heads/main/assets/notes.png',
-      'https://raw.githubusercontent.com/lucasromerodb/liquid-glass-effect-macos/refs/heads/main/assets/finder.png',
-      'https://raw.githubusercontent.com/lucasromerodb/liquid-glass-effect-macos/refs/heads/main/assets/map.png',
-      'https://raw.githubusercontent.com/lucasromerodb/liquid-glass-effect-macos/refs/heads/main/assets/messages.png',
-	  'https://raw.githubusercontent.com/lucasromerodb/liquid-glass-effect-macos/refs/heads/main/assets/messages.png',
-	  'https://raw.githubusercontent.com/lucasromerodb/liquid-glass-effect-macos/refs/heads/main/assets/messages.png',
-	  'https://raw.githubusercontent.com/lucasromerodb/liquid-glass-effect-macos/refs/heads/main/assets/messages.png',
-	  'https://raw.githubusercontent.com/lucasromerodb/liquid-glass-effect-macos/refs/heads/main/assets/messages.png',
-	  'https://raw.githubusercontent.com/lucasromerodb/liquid-glass-effect-macos/refs/heads/main/assets/messages.png',
-	  'https://raw.githubusercontent.com/lucasromerodb/liquid-glass-effect-macos/refs/heads/main/assets/messages.png',
-	  'https://raw.githubusercontent.com/lucasromerodb/liquid-glass-effect-macos/refs/heads/main/assets/messages.png',
-	  'https://raw.githubusercontent.com/lucasromerodb/liquid-glass-effect-macos/refs/heads/main/assets/messages.png'
-    ]
+    default: () => []
   },
   clickedIndices: {
     type: Array,
@@ -79,86 +46,44 @@ const hoverIndex = ref(null)
 function getIconStyle(index) {
   if (hoverIndex.value === null) return {}
   const distance = Math.abs(index - hoverIndex.value)
-  if (distance > 3) return {}
-  const scale = 1 + (0.6 * (1 - distance * 0.25))
+  if (distance > 2) return {}
+  const scale = 1 + (0.42 * (1 - distance * 0.35))
   return {
-    transform: `scale(${scale}) translateY(${-15 * (1 - distance * 0.25)}%)`,
+    transform: `scale(${scale}) translateY(${-12 * (1 - distance * 0.35)}px)`,
     zIndex: 10 - distance,
-    transition: `transform ${0.2 + distance * 0.05}s cubic-bezier(0.25, 0.1, 0.25, 1.5)`
+    transition: `transform ${0.18 + distance * 0.04}s cubic-bezier(0.22, 1, 0.36, 1)`
   }
 }
 
 function handleClick(index) {
   emit('icon-click', index)
 }
-
-function handleClose(index) {
-  emit('icon-close', index)
-}
 </script>
 
 <style scoped>
 .wrapper {
   position: fixed;
-  bottom: 2vh;
+  left: 0;
+  right: 0;
+  bottom: 10px;
   display: flex;
   justify-content: center;
-  align-items: center;
-  
-  z-index: 1000;
-}
-
-.liquidGlass-wrapper {
-  position: relative;
-  display: flex;
-  color: black;
-  cursor: pointer;
-  box-shadow: 0 6px 6px rgba(0, 0, 0, 0.2), 0 0 20px rgba(0, 0, 0, 0.1);
-  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 2.2);
-  border-radius: 0 20px 20px 0;
-  overflow: visible;
-  z-index: 1;
-}
-
-.liquidGlass-effect,
-.liquidGlass-tint,
-.liquidGlass-shine {
-  position: absolute;
-  inset: 0;
+  align-items: flex-end;
+  z-index: 2500;
   pointer-events: none;
-  z-index: 0;
-  border-radius: 0 20px 20px 0;
 }
 
-.liquidGlass-effect {
-  backdrop-filter: blur(3px);
-  filter: url(#glass-distortion);
-}
-
-.liquidGlass-tint {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.liquidGlass-shine {
-  box-shadow: inset 2px 2px 1px 0 rgba(255, 255, 255, 0.5),
-              inset -1px -1px 1px 1px rgba(255, 255, 255, 0.5);
-}
-
-.liquidGlass-text {
-  z-index: 1;
-  font-size: 2rem;
-  color: black;
+.wrapper :deep(.lg) {
+  pointer-events: auto;
 }
 
 .dock {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  flex-wrap: wrap;
-
-  padding: 1vh 1vw;
-  gap: clamp(1vw, 2vw, 30px);
-  max-width: 96vw;
+  padding: 6px 12px 4px;
+  gap: 10px;
+  max-width: 94vw;
   touch-action: pan-x;
 }
 
@@ -167,31 +92,62 @@ function handleClose(index) {
   flex-direction: column;
   align-items: center;
   position: relative;
-  padding-bottom: 10px;
+  padding-bottom: 8px;
+}
+
+.dock-tooltip {
+  position: absolute;
+  bottom: calc(100% + 28px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 5px 11px;
+  border-radius: 7px;
+  background: rgba(28, 28, 32, 0.86);
+  backdrop-filter: blur(18px);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+}
+
+.dock-tooltip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 5px 5px 0 5px;
+  border-style: solid;
+  border-color: rgba(28, 28, 32, 0.86) transparent transparent transparent;
 }
 
 .dock img {
-  width: clamp(20px, 5vw, 50px);
-  height: auto;
-  border-radius: 1rem;
-  transition: transform 0.3s ease, filter 0.3s ease;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+  width: clamp(36px, 3.8vw, 48px);
+  height: clamp(36px, 3.8vw, 48px);
+  object-fit: contain;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.24));
   z-index: 1;
 }
 
 .dock img.hovered {
-  transform: scale(1.6) translateY(-15%);
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.32));
   z-index: 10;
 }
 
 .dot-indicator {
   position: absolute;
   bottom: 0;
-  width: 6px;
-  height: 6px;
-  background-color: black;
+  width: 4px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.95);
   border-radius: 50%;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.45);
 }
-
 </style>

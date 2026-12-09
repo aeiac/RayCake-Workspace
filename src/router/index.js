@@ -42,30 +42,31 @@ const router = createRouter({
 })
 
 /**
- * ✅ 全局路由守卫
- * 如果没有 token 且不是访问登录页，则强制跳转到 /login
+ * 全局路由守卫。
+ * 没有 token 时只能停留在登录页。
+ * 有 token 时先等校验完成，再决定放行或退回登录。
  */
-router.beforeEach((to, from, next) => {
-
+router.beforeEach(async (to) => {
 	const token = localStorage.getItem('token')
 	const isLoginPage = to.path === '/login'
 
-	// 如果没有 token 且不是登录页，跳转登录
-	if (!token && !isLoginPage) {
-		return next('/login')
+	if (!token) {
+		return isLoginPage || '/login'
 	}
-	
-	if (token) {
-		verify().then(result => {
-			if (result?.code !== 200) {
-				// token 无效，清除并跳转登录
-				ElMessage.error(result.msg)
-				localStorage.removeItem('token')
-				return next('/login')
-			}
-		})
+
+	try {
+		const result = await verify()
+		if (result?.code === 200) {
+			return true
+		}
+
+		ElMessage.error(result?.msg || '登录已失效')
+		localStorage.removeItem('token')
+	} catch (error) {
+		ElMessage.error(error?.msg || error?.message || '登录校验失败')
 	}
-	next()
+
+	return isLoginPage || '/login'
 })
 
 export default router

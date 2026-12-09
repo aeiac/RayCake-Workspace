@@ -12,6 +12,16 @@ const treeData = ref([
     label: '文章创作',
     id: 1,
     component: defineAsyncComponent(() => import('./components/WriteArticle.vue'))
+  },
+  {
+    label: '分类管理',
+    id: 2,
+    component: defineAsyncComponent(() => import('./components/ArticleTypeManage.vue'))
+  },
+  {
+    label: '标签管理',
+    id: 3,
+    component: defineAsyncComponent(() => import('./components/ArticleTagManage.vue'))
   }
 ])
 
@@ -69,8 +79,18 @@ function handleTreeClick(data) {
 </template>
 
 <style scoped>
+.mac-file-frame,
+.mac-file-frame > .el-container {
+  height: 100%;
+}
+
 .tree-aside {
   transition: width 0.3s ease;
   overflow: hidden;
+}
+
+.article-main {
+  height: 100%;
+  overflow-y: auto;
 }
 </style>

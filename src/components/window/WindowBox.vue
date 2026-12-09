@@ -1,5 +1,5 @@
 <template>
-	<div class="window" :class="{ maximized: isMaximized }" :style="{
+	<LiquidGlass variant="window" class="window" :class="{ maximized: isMaximized }" :style="{
       top: pos.y + 'px',
       left: pos.x + 'px',
       width: width + 'px',
@@ -8,9 +8,9 @@
     }" @mousedown="handleWindowMouseDown">
 		<div class="header" @mousedown.stop="handleHeaderMouseDown" @dblclick="onHeaderDblClick">
 			<div class="window-controls">
-				<span class="close" @click="handleClose"></span>
-				<span class="minimize" @click="toggleMinimize"></span>
-				<span class="maximize" @click="toggleMaximize"></span>
+				<span class="close" title="关闭" @click.stop="handleClose"></span>
+				<span class="minimize" title="收起" @click.stop="toggleMinimize"></span>
+				<span class="maximize" title="最大化" @click.stop="toggleMaximize"></span>
 			</div>
 			<div class="title">{{ title }}</div>
 			<div style="width: 60px;"></div>
@@ -24,7 +24,7 @@
 
 		<div v-for="dir in directions" :key="dir" class="resize-handle" :class="dir"
 			@mousedown.prevent="startResize($event, dir)" />
-	</div>
+	</LiquidGlass>
 </template>
 
 <script setup>
@@ -33,6 +33,7 @@
 		onMounted,
 		watch
 	} from 'vue'
+	import LiquidGlass from '../glass/LiquidGlass.vue'
 
 	const props = defineProps({
 		component: Object,
@@ -95,10 +96,12 @@
 			}
 			savedWidth = width.value
 			savedHeight = height.value
-			pos.value.x = 0
-			pos.value.y = 0
-			width.value = vw
-			height.value = vh
+			const topChrome = 34
+			const bottomChrome = 104
+			pos.value.x = 10
+			pos.value.y = topChrome
+			width.value = Math.max(300, vw - 20)
+			height.value = Math.max(200, vh - topChrome - bottomChrome)
 			isMaximized.value = true
 			isMinimized.value = false
 		} else {
@@ -241,72 +244,120 @@
 <style scoped>
 	.window {
 		position: absolute;
-		background: rgba(255 255 255 / 0.9);
-		backdrop-filter: saturate(180%) blur(20px);
-		border-radius: 14px;
-		box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
-		overflow: hidden;
-		display: flex;
-		flex-direction: column;
 		user-select: text;
-		transition: width 0.2s, height 0.2s;
+		transition: width 0.2s, height 0.2s, border-radius 0.2s;
 	}
 
 	.window.maximized {
-		border-radius: 0 !important;
+		border-radius: 12px !important;
 	}
 
 	.header {
-		height: 36px;
+		height: 38px;
 		display: flex;
 		align-items: center;
 		padding: 0 14px;
-		background: rgba(242 242 247 / 0.9);
-		border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+		background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.18));
+		border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 		cursor: grab;
 		user-select: none;
+		flex-shrink: 0;
+	}
+
+	.header:active {
+		cursor: grabbing;
 	}
 
 	.window-controls {
 		display: flex;
+		align-items: center;
 		gap: 8px;
 		width: 60px;
 	}
 
 	.window-controls span {
+		position: relative;
 		width: 12px;
 		height: 12px;
 		border-radius: 50%;
-		box-shadow: inset 0 0 1px rgba(0, 0, 0, 0.25);
+		box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16);
 		cursor: pointer;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		transition: filter 0.15s ease;
+	}
+
+	.window-controls span:active {
+		filter: brightness(0.88);
+	}
+
+	.window-controls span::before {
+		opacity: 0;
+		font-size: 9px;
+		font-weight: 700;
+		line-height: 1;
+		color: rgba(0, 0, 0, 0.62);
+		transition: opacity 0.12s ease;
+	}
+
+	.window-controls:hover span::before {
+		opacity: 1;
 	}
 
 	.window-controls .close {
-		background: #ff5f56;
+		background: #ff5f57;
+	}
+
+	.window-controls .close::before {
+		content: "×";
+		font-size: 10px;
 	}
 
 	.window-controls .minimize {
-		background: #ffbd2e;
+		background: #febc2e;
+	}
+
+	.window-controls .minimize::before {
+		content: "−";
 	}
 
 	.window-controls .maximize {
-		background: #27c93f;
+		background: #28c840;
+	}
+
+	.window-controls .maximize::before {
+		content: "+";
 	}
 
 	.title {
 		flex: 1;
 		text-align: center;
-		font-size: 14px;
-		font-weight: 500;
-		color: #3c3c4399;
+		font-size: 13.5px;
+		font-weight: 600;
+		color: rgba(29, 29, 31, 0.88);
+		letter-spacing: -0.01em;
 		pointer-events: none;
 	}
 
 	.content {
 		flex: 1;
+		min-height: 0;
 		overflow: auto;
-		background: white;
+		background: rgba(248, 248, 250, 0.76);
 		user-select: text;
+	}
+
+	.content::-webkit-scrollbar {
+		width: 10px;
+		height: 10px;
+	}
+
+	.content::-webkit-scrollbar-thumb {
+		background: rgba(0, 0, 0, 0.22);
+		border-radius: 8px;
+		border: 2px solid transparent;
+		background-clip: padding-box;
 	}
 
 	.resize-handle {

@@ -1,0 +1,355 @@
+:root {
+  --mac-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mac-blue: #007aff;
+  --mac-blue-hover: #0066d6;
+  --mac-text-primary: #1d1d1f;
+  --mac-text-secondary: #6e6e73;
+  --mac-divider: rgba(0, 0, 0, 0.07);
+
+  /* Element Plus 主题变量对齐 macOS */
+  --el-color-primary: #007aff;
+  --el-color-primary-light-3: #4da3ff;
+  --el-color-primary-light-5: #80bdff;
+  --el-color-primary-light-7: #b3d7ff;
+  --el-color-primary-light-8: #cce5ff;
+  --el-color-primary-light-9: #e6f2ff;
+  --el-color-primary-dark-2: #0062cc;
+  --el-color-success: #28cd41;
+  --el-color-warning: #ff9f0a;
+  --el-color-danger: #ff3b30;
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+  --el-font-family: var(--mac-font);
+}
+
+body {
+  font-family: var(--mac-font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* macOS 风格液体玻璃：折射层、染色层、高光层叠在内容下面，文字本身不被扭曲。 */
+
+.lg {
+  --lg-radius: 22px;
+  --lg-blur: 16px;
+  --lg-saturate: 180%;
+  --lg-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.16));
+  --lg-filter: url(#lg-refract);
+  position: relative;
+  border-radius: var(--lg-radius);
+  isolation: isolate;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.18),
+    0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.lg__effect,
+.lg__tint,
+.lg__shine {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.lg__effect {
+  z-index: 0;
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  filter: var(--lg-filter);
+}
+
+.lg__tint {
+  z-index: 1;
+  background: var(--lg-tint);
+}
+
+.lg__shine {
+  z-index: 2;
+  overflow: hidden;
+  box-shadow:
+    inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.72),
+    inset -1px -1px 1px rgba(255, 255, 255, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  background:
+    linear-gradient(130deg, rgba(255, 255, 255, 0.42), transparent 36%),
+    linear-gradient(320deg, rgba(255, 255, 255, 0.14), transparent 30%);
+}
+
+.lg__content {
+  position: relative;
+  z-index: 3;
+}
+
+.lg--dock .lg__shine::after,
+.lg--panel .lg__shine::after {
+  content: "";
+  position: absolute;
+  inset: -40% -20%;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.38) 48%, transparent 58%);
+  transform: translateX(-55%);
+  animation: lg-sheen 9s ease-in-out infinite;
+}
+
+@keyframes lg-sheen {
+  0%, 55% {
+    transform: translateX(-55%);
+  }
+  80%, 100% {
+    transform: translateX(55%);
+  }
+}
+
+.lg--bar {
+  --lg-radius: 0px;
+  --lg-blur: 22px;
+  --lg-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(20, 20, 24, 0.28));
+  --lg-filter: url(#lg-refract);
+  width: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.lg--bar > .lg__content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+}
+
+.lg--dock {
+  --lg-radius: 28px;
+  --lg-blur: 6px;
+  --lg-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.12));
+  --lg-filter: url(#lg-refract-dock);
+  overflow: visible;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.22),
+    0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.lg--window {
+  --lg-radius: 14px;
+  --lg-blur: 28px;
+  --lg-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(246, 246, 248, 0.44));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.28),
+    0 6px 18px rgba(0, 0, 0, 0.12),
+    0 0 0 0.5px rgba(0, 0, 0, 0.16);
+}
+
+.lg--window > .lg__content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.lg--panel {
+  --lg-radius: 28px;
+  --lg-blur: 10px;
+  --lg-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08));
+  --lg-filter: url(#lg-refract-dock);
+}
+
+.lg--panel > .lg__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.tree-aside {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.12));
+  border-right: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.2);
+}
+
+.mac-file-frame,
+.mac-file-frame .el-container,
+.mac-file-frame .el-main {
+  background: transparent;
+  height: 100%;
+}
+
+.mac-file-frame .el-main {
+  overflow-y: auto;
+  padding: 0 !important;
+}
+
+/* ===== 全站功能页统一 macOS 骨架与间距规范 ===== */
+.mac-page {
+  width: 100%;
+  min-height: 100%;
+  padding: 16px 18px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mac-toolbar-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+
+.mac-toolbar-card .el-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 0;
+}
+
+.mac-toolbar-card .el-form-item {
+  margin: 0 !important;
+  align-items: center;
+}
+
+.mac-toolbar-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mac-action-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.mac-action-bar .el-button + .el-button {
+  margin-left: 0;
+}
+
+.mac-card {
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+
+.mac-pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+
+/* ===== macOS 风格 Element Plus 全局精修 ===== */
+.mac-file-frame .el-table {
+  --el-table-bg-color: rgba(255, 255, 255, 0.78);
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: rgba(245, 245, 247, 0.88);
+  --el-table-row-hover-bg-color: rgba(0, 122, 255, 0.06);
+  --el-table-border-color: var(--mac-divider);
+  border-radius: 12px;
+  overflow: hidden;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+
+.mac-file-frame .el-table th.el-table__cell {
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--mac-text-secondary);
+}
+
+.mac-file-frame .el-input__wrapper,
+.mac-file-frame .el-select__wrapper,
+.mac-file-frame .el-textarea__inner {
+  background-color: rgba(255, 255, 255, 0.82);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1) inset;
+  transition: box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.mac-file-frame .el-input__wrapper.is-focus,
+.mac-file-frame .el-select__wrapper.is-focused,
+.mac-file-frame .el-textarea__inner:focus {
+  background-color: #ffffff;
+  box-shadow: 0 0 0 1px var(--mac-blue) inset, 0 0 0 3px rgba(0, 122, 255, 0.18) !important;
+}
+
+.mac-file-frame .el-button {
+  border-radius: 8px;
+  font-weight: 500;
+  transition: all 0.16s ease;
+}
+
+.mac-file-frame .el-tag {
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.mac-file-frame .el-radio-button__inner {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+/* macOS 风格弹窗与消息提示 */
+.el-dialog {
+  border-radius: 16px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.24),
+    0 0 0 0.5px rgba(0, 0, 0, 0.1) !important;
+  overflow: hidden;
+}
+
+.el-dialog__header {
+  padding: 16px 20px 12px !important;
+  margin-right: 0 !important;
+  border-bottom: 1px solid var(--mac-divider);
+}
+
+.el-dialog__title {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: var(--mac-text-primary) !important;
+}
+
+.el-dialog__footer {
+  padding: 12px 20px 16px !important;
+  border-top: 1px solid var(--mac-divider);
+  background: rgba(248, 248, 250, 0.6);
+}
+
+.el-message-box {
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22) !important;
+}
+
+/* 确保全局提示与弹窗不被顶部桌面状态栏（z-index: 3000）遮挡 */
+.el-message {
+  z-index: 4000 !important;
+  margin-top: 24px;
+  border-radius: 10px !important;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14) !important;
+}
+
+.el-overlay {
+  z-index: 3500 !important;
+  backdrop-filter: blur(3px);
+}

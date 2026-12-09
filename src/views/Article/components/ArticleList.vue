@@ -1,507 +1,667 @@
 <template>
-  <div class="article-main">
+  <div class="mac-page">
     <!-- 搜索表单 -->
-    <el-form :inline="true" :model="filters" class="search-form" @submit.native.prevent>
-      <el-form-item label="ID">
-        <el-input v-model="filters.id" placeholder="文章ID" clearable />
-      </el-form-item>
-      <el-form-item label="标题">
-        <el-input v-model="filters.title" placeholder="文章标题" clearable />
-      </el-form-item>
-      <el-form-item label="Slug">
-        <el-input v-model="filters.slug" placeholder="Slug" clearable />
-      </el-form-item>
-      <el-form-item label="状态">
-        <el-select v-model="filters.status" placeholder="选择状态" clearable>
-          <el-option label="草稿" value="draft" />
-          <el-option label="已发布" value="published" />
-          <el-option label="已归档" value="archived" />
-          <el-option label="已删除" value="del" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="发布时间区间">
-        <el-date-picker
-          v-model="filters.published_at_range"
-          type="daterange"
-          range-separator="至"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          value-format="yyyy-MM-dd"
-          unlink-panels
-          clearable
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" @click="fetchArticles">搜索</el-button>
-        <el-button @click="resetFilters">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <div class="mac-toolbar-card">
+      <el-form :inline="true" :model="filters" @submit.prevent>
+        <el-form-item label="标题">
+          <el-input v-model="filters.title" placeholder="文章标题" clearable style="width: 170px" />
+        </el-form-item>
+        <el-form-item label="分类">
+          <el-cascader
+            v-model="filters.type_id"
+            :options="categoryTree"
+            :props="cascaderProps"
+            placeholder="选择一级/二级分类"
+            clearable
+            style="width: 180px"
+          />
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="filters.status" placeholder="全部状态" clearable style="width: 130px">
+            <el-option
+              v-for="item in ARTICLE_STATUS_OPTIONS"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="handleSearch">搜索</el-button>
+          <el-button @click="resetFilters">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
 
     <!-- 批量操作按钮 -->
-    <div style="margin: 10px 0;">
-      <el-button
-        type="danger"
-        :disabled="!selectedArticles.length"
-        @click="batchDelete"
-      >
-        批量删除
-      </el-button>
+    <div class="mac-action-bar">
       <el-button
         type="success"
         :disabled="!selectedArticles.length"
-        @click="batchPublish"
-        style="margin-left: 10px"
+        :loading="batchLoading"
+        @click="batchChangeStatus(ARTICLE_STATUS.PUBLISHED, '批量发布')"
       >
         批量发布
       </el-button>
       <el-button
         type="warning"
         :disabled="!selectedArticles.length"
-        @click="batchArchive"
-        style="margin-left: 10px"
+        :loading="batchLoading"
+        @click="batchChangeStatus(ARTICLE_STATUS.OFFLINE, '批量下线')"
       >
-        批量归档
+        批量下线
       </el-button>
-      <span style="margin-left: 20px;">
-        已选择 {{ selectedArticles.length }} 条
-      </span>
+      <el-button
+        type="danger"
+        :disabled="!selectedArticles.length"
+        :loading="batchLoading"
+        @click="batchDelete"
+      >
+        批量删除
+      </el-button>
+      <span class="selected-tip">已选择 {{ selectedArticles.length }} 条</span>
     </div>
 
     <!-- 文章表格 -->
     <el-table
-      :data="pagedArticles"
+      v-loading="loading"
+      :data="articles"
       stripe
       border
       style="width: 100%"
-      :row-key="row => row.id"
+      row-key="id"
       @selection-change="handleSelectionChange"
-      ref="articleTable"
     >
-      <el-table-column type="selection" width="55" />
-      <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="title" label="标题" />
-      <el-table-column prop="slug" label="Slug" />
-
-      <!-- 状态列，纯显示 -->
-      <el-table-column label="状态" width="120">
+      <el-table-column type="selection" width="48" />
+      <el-table-column prop="id" label="ID" width="70" align="center" />
+      <el-table-column prop="title" label="标题" min-width="170" show-overflow-tooltip>
         <template #default="{ row }">
-          <el-tag :type="statusTagType(row.status)" effect="dark">
-            {{ statusText(row.status) }}
+          <span>{{ row.title }}</span>
+          <el-tag v-if="row.is_secret" type="warning" size="small" style="margin-left: 6px">
+            加密
           </el-tag>
         </template>
       </el-table-column>
-
-      <el-table-column prop="published_at" label="发布时间" width="160" />
-
-      <!-- 操作列，编辑蓝色按钮，删除红色文字按钮，新增快捷操作按钮 -->
-      <el-table-column label="操作" width="280">
+      <el-table-column prop="slug" label="Slug" min-width="130" show-overflow-tooltip />
+      <el-table-column label="所属分类" width="160" show-overflow-tooltip>
         <template #default="{ row }">
-          <el-button
-            type="primary"
-            size="small"
-            @click="openEditDialog(row)"
-          >
+          {{ getCategoryLabel(row.type_id) }}
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="100" align="center">
+        <template #default="{ row }">
+          <el-tag :type="getArticleStatusMeta(row.status).tagType" size="small">
+            {{ getArticleStatusMeta(row.status).label }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="sort" label="排序" width="70" align="center" />
+      <el-table-column prop="published_at" label="发布时间" width="155">
+        <template #default="{ row }">
+          {{ row.published_at || '-' }}
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="220">
+        <template #default="{ row }">
+          <el-button type="primary" link size="small" @click="openEditDialog(row)">
             编辑
           </el-button>
-          <el-button
-            type="text"
-            size="small"
-            style="color: red"
-            @click="onDelete(row.id)"
-          >
-            删除
+          <el-button type="primary" link size="small" @click="openTagsDialog(row)">
+            标签
           </el-button>
-
-          <!-- 快捷操作按钮示例 -->
           <el-button
+            v-if="Number(row.status) !== ARTICLE_STATUS.PUBLISHED"
             type="success"
+            link
             size="small"
-            style="margin-left: 8px"
-            @click="changeStatus(row, 'published')"
-            v-if="row.status !== 'published'"
+            @click="changeStatus(row, ARTICLE_STATUS.PUBLISHED)"
           >
             发布
           </el-button>
           <el-button
+            v-if="Number(row.status) !== ARTICLE_STATUS.OFFLINE"
             type="warning"
+            link
             size="small"
-            style="margin-left: 8px"
-            @click="changeStatus(row, 'archived')"
-            v-if="row.status !== 'archived'"
+            @click="changeStatus(row, ARTICLE_STATUS.OFFLINE)"
           >
-            归档
+            下线
           </el-button>
-          <el-button
-            type="info"
-            size="small"
-            style="margin-left: 8px"
-            @click="changeStatus(row, 'draft')"
-            v-if="row.status !== 'draft'"
-          >
-            设为草稿
+          <el-button type="danger" link size="small" @click="onDelete(row)">
+            删除
           </el-button>
         </template>
       </el-table-column>
     </el-table>
 
     <!-- 分页 -->
-    <el-pagination
-      background
-      layout="prev, pager, next, jumper"
-      :current-page.sync="currentPage"
-      :page-size="pageSize"
-      :total="filteredArticles.length"
-      style="margin-top: 20px; text-align: right;"
-    />
+    <div class="mac-pagination">
+      <el-pagination
+        background
+        layout="total, prev, pager, next"
+        v-model:current-page="pagination.page"
+        :page-size="pagination.per_page"
+        :total="pagination.total"
+        @current-change="fetchArticles"
+      />
+    </div>
 
-    <!-- 弹窗 -->
+    <!-- 编辑文章弹窗 -->
     <el-dialog
-      :title="currentArticle.id ? '编辑文章' : '新增文章'"
-      :visible.sync="showDialog"
-      width="600px"
-      :before-close="resetDialog"
+      v-model="showDialog"
+      title="编辑文章"
+      width="680px"
+      append-to-body
+      destroy-on-close
     >
-      <el-form :model="form" :rules="rules" ref="formRef" label-width="100px">
-        <el-form-item label="标题" prop="title">
-          <el-input v-model="form.title" autocomplete="off" />
+      <el-form
+        v-loading="detailLoading"
+        ref="formRef"
+        :model="form"
+        :rules="rules"
+        label-width="90px"
+      >
+        <el-form-item label="文章标题" prop="title">
+          <el-input v-model="form.title" maxlength="200" />
         </el-form-item>
-        <el-form-item label="Slug" prop="slug">
-          <el-input v-model="form.slug" autocomplete="off" />
+
+        <el-form-item label="文章 Slug" prop="slug">
+          <el-input v-model="form.slug" maxlength="255" placeholder="URL 唯一标识" />
         </el-form-item>
-        <el-form-item label="内容" prop="content">
-          <el-input type="textarea" rows="6" v-model="form.content" autocomplete="off" />
+
+        <el-form-item label="文章分类" prop="type_id">
+          <el-cascader
+            v-model="form.type_id"
+            :options="categoryTree"
+            :props="cascaderProps"
+            placeholder="请选择一级或二级分类"
+            clearable
+            style="width: 100%"
+          />
         </el-form-item>
-        <el-form-item label="状态" prop="status">
-          <el-select v-model="form.status" placeholder="请选择状态">
-            <el-option label="草稿" value="draft" />
-            <el-option label="已发布" value="published" />
-            <el-option label="已归档" value="archived" />
-            <el-option label="已删除" value="del" />
+
+        <el-form-item label="文章标签">
+          <el-select
+            v-model="form.tag_ids"
+            multiple
+            filterable
+            collapse-tags
+            collapse-tags-tooltip
+            placeholder="请选择标签"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="tag in activeTags"
+              :key="tag.id"
+              :label="tag.name"
+              :value="tag.id"
+            />
           </el-select>
         </el-form-item>
-        <el-form-item label="发布时间" prop="published_at">
-          <el-date-picker
-            v-model="form.published_at"
-            type="datetime"
-            placeholder="选择发布时间"
-            style="width: 100%"
-            value-format="yyyy-MM-dd HH:mm:ss"
+
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="状态" prop="status">
+              <el-select v-model="form.status" style="width: 100%">
+                <el-option
+                  v-for="item in ARTICLE_STATUS_OPTIONS"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="排序值" prop="sort">
+              <el-input-number v-model="form.sort" :min="0" :max="99999" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="发布时间">
+              <el-date-picker
+                v-model="form.published_at"
+                type="datetime"
+                placeholder="选择发布时间"
+                value-format="YYYY-MM-DD HH:mm:ss"
+                style="width: 100%"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="访问密码">
+              <el-input
+                v-model="form.secret"
+                placeholder="留空表示不加密"
+                maxlength="16"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-form-item label="正文内容" prop="content">
+          <el-input
+            v-model="form.content"
+            type="textarea"
+            :rows="8"
+            placeholder="请输入文章内容（支持 HTML / Markdown）"
           />
         </el-form-item>
       </el-form>
+
       <template #footer>
-        <el-button @click="resetDialog">取消</el-button>
-        <el-button type="primary" @click="onSave">保存</el-button>
+        <el-button @click="showDialog = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="onSave">保存修改</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 快捷绑定标签弹窗 -->
+    <el-dialog
+      v-model="tagsDialogVisible"
+      :title="`设置标签 - ${tagsTargetTitle}`"
+      width="460px"
+      append-to-body
+      destroy-on-close
+    >
+      <div v-loading="tagsDialogLoading">
+        <el-select
+          v-model="selectedTagIds"
+          multiple
+          filterable
+          placeholder="请选择要绑定的标签"
+          style="width: 100%"
+        >
+          <el-option
+            v-for="tag in activeTags"
+            :key="tag.id"
+            :label="tag.name"
+            :value="tag.id"
+          />
+        </el-select>
+      </div>
+      <template #footer>
+        <el-button @click="tagsDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="savingTags" @click="onSaveTags">确认同步</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  ARTICLE_STATUS,
+  ARTICLE_STATUS_OPTIONS,
+  getArticleStatusMeta,
+  extractPaginateData,
+  getArticleList,
+  getArticleDetail,
+  updateArticle,
+  syncArticleTags,
+  getArticleTypeTree,
+  getAllActiveTags,
+} from '../../../api/article'
 
+const loading = ref(false)
+const batchLoading = ref(false)
 const articles = ref([])
-const showDialog = ref(false)
-const formRef = ref(null)
+const selectedArticles = ref([])
 
-const currentArticle = reactive({ id: null, title: '', slug: '', content: '', status: 'draft', published_at: null })
-const form = reactive({ title: '', slug: '', content: '', status: 'draft', published_at: null })
+const categoryTree = ref([])
+const categoryNameMap = ref({})
+const activeTags = ref([])
+
+const cascaderProps = {
+  value: 'id',
+  label: 'type_name',
+  children: 'children',
+  checkStrictly: true,
+  emitPath: false,
+}
 
 const filters = reactive({
-  id: '',
+  title: '',
+  type_id: null,
+  status: '',
+})
+
+const pagination = reactive({
+  page: 1,
+  per_page: 10,
+  total: 0,
+})
+
+// 编辑弹窗状态
+const showDialog = ref(false)
+const detailLoading = ref(false)
+const saving = ref(false)
+const formRef = ref(null)
+const editingId = ref(null)
+const form = reactive({
   title: '',
   slug: '',
-  status: '',
-  published_at_range: [], // 时间区间
+  type_id: null,
+  tag_ids: [],
+  status: ARTICLE_STATUS.DRAFT,
+  sort: 0,
+  published_at: null,
+  secret: '',
+  content: '',
 })
 
 const rules = {
-  title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
-  slug: [{ required: true, message: '请输入Slug', trigger: 'blur' }],
-  content: [{ required: true, message: '请输入内容', trigger: 'blur' }],
+  title: [{ required: true, message: '请输入文章标题', trigger: 'blur' }],
+  slug: [{ required: true, message: '请输入文章 Slug', trigger: 'blur' }],
   status: [{ required: true, message: '请选择状态', trigger: 'change' }],
 }
 
-const selectedArticles = ref([]) // 批量选中数据
+// 快捷标签弹窗状态
+const tagsDialogVisible = ref(false)
+const tagsDialogLoading = ref(false)
+const savingTags = ref(false)
+const tagsTargetId = ref(null)
+const tagsTargetTitle = ref('')
+const selectedTagIds = ref([])
 
-// 分页相关
-const currentPage = ref(1)
-const pageSize = 10
+function buildCategoryMap(tree) {
+  const map = {}
+  for (const parent of tree || []) {
+    map[parent.id] = parent.type_name
+    for (const child of parent.children || []) {
+      map[child.id] = `${parent.type_name} / ${child.type_name}`
+    }
+  }
+  categoryNameMap.value = map
+}
 
-// 过滤文章（根据搜索条件）
-const filteredArticles = computed(() => {
-  const [start, end] = filters.published_at_range || []
-  return articles.value.filter(item => {
-    const publishedAt = item.published_at ? item.published_at.substring(0, 10) : null
-    return (
-      (!filters.id || String(item.id).includes(filters.id)) &&
-      (!filters.title || item.title.toLowerCase().includes(filters.title.toLowerCase())) &&
-      (!filters.slug || item.slug.toLowerCase().includes(filters.slug.toLowerCase())) &&
-      (!filters.status || item.status === filters.status) &&
-      (!start || !end || (publishedAt >= start && publishedAt <= end))
-    )
-  })
-})
+function getCategoryLabel(typeId) {
+  if (!typeId) return '-'
+  return categoryNameMap.value[typeId] || `分类#${typeId}`
+}
 
-// 当前分页的数据
-const pagedArticles = computed(() => {
-  const startIdx = (currentPage.value - 1) * pageSize
-  return filteredArticles.value.slice(startIdx, startIdx + pageSize)
-})
-
-function resetFilters() {
-  Object.assign(filters, { id: '', title: '', slug: '', status: '', published_at_range: [] })
-  fetchArticles()
-  currentPage.value = 1
+async function loadMetaData() {
+  try {
+    const [treeRes, tagsRes] = await Promise.all([
+      getArticleTypeTree(),
+      getAllActiveTags(),
+    ])
+    if (treeRes?.code === 200) {
+      categoryTree.value = treeRes.data?.tree || []
+      buildCategoryMap(categoryTree.value)
+    }
+    if (tagsRes?.code === 200) {
+      activeTags.value = tagsRes.data?.list || []
+    }
+  } catch (error) {
+    console.error('加载分类/标签数据失败:', error)
+  }
 }
 
 async function fetchArticles() {
-  // 模拟API数据
-  const all = [
-    { id: 1, title: '示例文章1', slug: 'example-1', content: '文章内容1', status: 'published', published_at: '2025-06-13 10:00:00' },
-    { id: 2, title: '示例文章2', slug: 'example-2', content: '文章内容2', status: 'draft', published_at: null },
-    { id: 3, title: '测试文章3', slug: 'test-3', content: '内容3', status: 'archived', published_at: '2025-06-14 12:00:00' },
-  ]
-  articles.value = all
+  loading.value = true
+  try {
+    const params = {
+      page: pagination.page,
+      per_page: pagination.per_page,
+    }
+    if (filters.title) params.title = filters.title
+    if (filters.type_id) params.type_id = filters.type_id
+    if (filters.status !== '' && filters.status !== null && filters.status !== undefined) {
+      params.status = filters.status
+    }
+
+    const res = await getArticleList(params)
+    if (res?.code === 200) {
+      const pageData = extractPaginateData(res.data)
+      articles.value = pageData.data
+      pagination.total = pageData.total
+    } else {
+      ElMessage.error(res?.msg || '获取文章列表失败')
+    }
+  } catch (error) {
+    ElMessage.error(error?.msg || error?.message || '获取文章列表失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+function handleSearch() {
+  pagination.page = 1
+  fetchArticles()
+}
+
+function resetFilters() {
+  filters.title = ''
+  filters.type_id = null
+  filters.status = ''
+  pagination.page = 1
+  fetchArticles()
 }
 
 function handleSelectionChange(selection) {
   selectedArticles.value = selection
 }
 
-function statusTagType(status) {
-  switch (status) {
-    case 'draft': return 'info'
-    case 'published': return 'success'
-    case 'archived': return 'warning'
-    case 'del': return 'danger'
-    default: return 'default'
-  }
-}
-
-function statusText(status) {
-  switch (status) {
-    case 'draft': return '草稿'
-    case 'published': return '已发布'
-    case 'archived': return '已归档'
-    case 'del': return '已删除'
-    default: return '未知'
-  }
-}
-
-// 直接设置状态（快捷按钮调用）
-function changeStatus(row, status) {
-  if (row.status === status) {
-    ElMessage.info('状态已是当前状态')
-    return
-  }
-  row.status = status
-  ElMessage.success(`状态已更新为${statusText(status)}`)
-  // TODO: 后端接口同步状态更新
-}
-
-// 新增/编辑弹窗
-function openAddDialog() {
-  resetForm()
+async function openEditDialog(row) {
+  editingId.value = row.id
   showDialog.value = true
-}
-
-function openEditDialog(row) {
-  Object.assign(currentArticle, row)
-  Object.assign(form, row)
-  showDialog.value = true
-}
-
-function resetForm() {
-  currentArticle.id = null
-  form.title = ''
-  form.slug = ''
-  form.content = ''
-  form.status = 'draft'
-  form.published_at = null
-  formRef.value?.clearValidate()
-}
-
-function resetDialog() {
-  showDialog.value = false
-  resetForm()
+  detailLoading.value = true
+  try {
+    await loadMetaData()
+    const res = await getArticleDetail(row.id)
+    if (res?.code === 200 && res.data?.info) {
+      const info = res.data.info
+      Object.assign(form, {
+        title: info.title || '',
+        slug: info.slug || '',
+        type_id: info.type_id ? Number(info.type_id) : null,
+        tag_ids: Array.isArray(info.tags) ? info.tags.map(t => Number(t.id)) : [],
+        status: Number(info.status ?? ARTICLE_STATUS.DRAFT),
+        sort: Number(info.sort ?? 0),
+        published_at: info.published_at || null,
+        secret: info.secret || '',
+        content: info.content || '',
+      })
+    } else {
+      ElMessage.error(res?.msg || '获取文章详情失败')
+      showDialog.value = false
+    }
+  } catch (error) {
+    ElMessage.error(error?.msg || error?.message || '获取文章详情失败')
+    showDialog.value = false
+  } finally {
+    detailLoading.value = false
+  }
 }
 
 async function onSave() {
-  formRef.value.validate(async (valid) => {
-    if (!valid) return
-    if (currentArticle.id) {
-      // 更新文章
-      const index = articles.value.findIndex(a => a.id === currentArticle.id)
-      if (index !== -1) {
-        articles.value[index] = { ...articles.value[index], ...form }
-      }
-      ElMessage.success('更新成功')
+  if (!formRef.value) return
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+
+  saving.value = true
+  try {
+    const payload = {
+      title: form.title.trim(),
+      slug: form.slug.trim(),
+      content: form.content,
+      type_id: form.type_id || null,
+      status: Number(form.status),
+      sort: Number(form.sort || 0),
+      published_at: form.published_at || null,
+      secret: form.secret || '',
+      tag_ids: form.tag_ids,
+    }
+    const res = await updateArticle(editingId.value, payload)
+    if (res?.code === 200) {
+      ElMessage.success('文章更新成功')
+      showDialog.value = false
+      fetchArticles()
     } else {
-      // 新增文章
-      const newId = articles.value.length ? Math.max(...articles.value.map(a => a.id)) + 1 : 1
-      articles.value.push({ id: newId, ...form })
-      ElMessage.success('新增成功')
+      ElMessage.error(res?.msg || '更新失败')
     }
-    showDialog.value = false
-    resetForm()
+  } catch (error) {
+    ElMessage.error(error?.msg || error?.message || '更新失败')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function openTagsDialog(row) {
+  tagsTargetId.value = row.id
+  tagsTargetTitle.value = row.title
+  tagsDialogVisible.value = true
+  tagsDialogLoading.value = true
+  try {
+    const [detailRes, tagsRes] = await Promise.all([
+      getArticleDetail(row.id),
+      getAllActiveTags(),
+    ])
+    if (tagsRes?.code === 200) {
+      activeTags.value = tagsRes.data?.list || []
+    }
+    if (detailRes?.code === 200 && detailRes.data?.info) {
+      const tags = detailRes.data.info.tags || []
+      selectedTagIds.value = tags.map(t => Number(t.id))
+    } else {
+      selectedTagIds.value = []
+    }
+  } catch (error) {
+    ElMessage.error(error?.msg || error?.message || '加载标签失败')
+  } finally {
+    tagsDialogLoading.value = false
+  }
+}
+
+async function onSaveTags() {
+  savingTags.value = true
+  try {
+    const res = await syncArticleTags(tagsTargetId.value, selectedTagIds.value)
+    if (res?.code === 200) {
+      ElMessage.success('标签同步成功')
+      tagsDialogVisible.value = false
+      fetchArticles()
+    } else {
+      ElMessage.error(res?.msg || '标签同步失败')
+    }
+  } catch (error) {
+    ElMessage.error(error?.msg || error?.message || '标签同步失败')
+  } finally {
+    savingTags.value = false
+  }
+}
+
+async function changeStatus(row, targetStatus) {
+  try {
+    const res = await updateArticle(row.id, { status: targetStatus })
+    if (res?.code === 200) {
+      ElMessage.success(`状态已更新为「${getArticleStatusMeta(targetStatus).label}」`)
+      fetchArticles()
+    } else {
+      ElMessage.error(res?.msg || '状态更新失败')
+    }
+  } catch (error) {
+    ElMessage.error(error?.msg || error?.message || '状态更新失败')
+  }
+}
+
+function onDelete(row) {
+  ElMessageBox.confirm(`确定删除文章「${row.title}」吗？`, '删除确认', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
   })
+    .then(async () => {
+      try {
+        const res = await updateArticle(row.id, {
+          is_deleted: 1,
+          status: ARTICLE_STATUS.TRASH,
+        })
+        if (res?.code === 200) {
+          ElMessage.success('删除成功')
+          fetchArticles()
+        } else {
+          ElMessage.error(res?.msg || '删除失败')
+        }
+      } catch (error) {
+        ElMessage.error(error?.msg || error?.message || '删除失败')
+      }
+    })
+    .catch(() => {})
 }
 
-function onDelete(id) {
-  ElMessageBox.confirm('确定删除该文章吗？', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    const idx = articles.value.findIndex(a => a.id === id)
-    if (idx !== -1) {
-      articles.value.splice(idx, 1)
-      ElMessage.success('删除成功')
+async function batchChangeStatus(targetStatus, actionName) {
+  batchLoading.value = true
+  try {
+    const results = await Promise.all(
+      selectedArticles.value.map(item => updateArticle(item.id, { status: targetStatus }))
+    )
+    const failed = results.filter(r => r?.code !== 200).length
+    if (failed === 0) {
+      ElMessage.success(`${actionName}成功`)
+    } else {
+      ElMessage.warning(`${actionName}完成，其中 ${failed} 条失败`)
     }
-    selectedArticles.value = selectedArticles.value.filter(item => item.id !== id)
-  }).catch(() => {})
-}
-
-// 批量删除
-function batchDelete() {
-  ElMessageBox.confirm(`确定删除选中的 ${selectedArticles.value.length} 条文章吗？`, '批量删除', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    const ids = selectedArticles.value.map(a => a.id)
-    articles.value = articles.value.filter(a => !ids.includes(a.id))
-    ElMessage.success('批量删除成功')
     selectedArticles.value = []
-  }).catch(() => {})
+    fetchArticles()
+  } catch (error) {
+    ElMessage.error(error?.msg || error?.message || `${actionName}失败`)
+  } finally {
+    batchLoading.value = false
+  }
 }
 
-// 批量发布
-function batchPublish() {
-  selectedArticles.value.forEach(article => {
-    article.status = 'published'
-  })
-  ElMessage.success('批量发布成功')
-  selectedArticles.value = []
+function batchDelete() {
+  ElMessageBox.confirm(
+    `确定删除选中的 ${selectedArticles.value.length} 篇文章吗？`,
+    '批量删除',
+    {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    }
+  )
+    .then(async () => {
+      batchLoading.value = true
+      try {
+        const results = await Promise.all(
+          selectedArticles.value.map(item =>
+            updateArticle(item.id, { is_deleted: 1, status: ARTICLE_STATUS.TRASH })
+          )
+        )
+        const failed = results.filter(r => r?.code !== 200).length
+        if (failed === 0) {
+          ElMessage.success('批量删除成功')
+        } else {
+          ElMessage.warning(`批量删除完成，其中 ${failed} 条失败`)
+        }
+        selectedArticles.value = []
+        fetchArticles()
+      } catch (error) {
+        ElMessage.error(error?.msg || error?.message || '批量删除失败')
+      } finally {
+        batchLoading.value = false
+      }
+    })
+    .catch(() => {})
 }
 
-// 批量归档
-function batchArchive() {
-  selectedArticles.value.forEach(article => {
-    article.status = 'archived'
-  })
-  ElMessage.success('批量归档成功')
-  selectedArticles.value = []
-}
-
-onMounted(() => {
+onMounted(async () => {
+  await loadMetaData()
   fetchArticles()
 })
 </script>
 
 <style scoped>
-.article-main {
-  width: 100%;
-  padding: 20px;
-  box-sizing: border-box;
-}
-
-/* 输入框样式 */
-.el-input {
-  --el-input-bg-color: #f2f2f7;
-  --el-input-border-color: #d2d2d7;
-  --el-input-text-color: #1d1d1f;
-  border-radius: 14px;
-  box-shadow:
-    inset 2px 2px 5px #dcdce3,
-    inset -2px -2px 5px #ffffff;
-}
-
-/* 按钮风格 */
-.el-button--primary {
-  background-color: #007aff;
-  border-color: #007aff;
-  border-radius: 14px;
-  box-shadow: 0 4px 8px rgba(0, 122, 255, 0.3);
-  font-weight: 600;
-  font-size: 14px;
-  transition: background-color 0.3s ease;
-}
-
-.el-button--primary:hover {
-  background-color: #005ecb;
-  border-color: #005ecb;
-  box-shadow: 0 6px 12px rgba(0, 94, 203, 0.4);
-}
-
-/* 表格 */
-.el-table {
-  background: #fefefe;
-  border-radius: 20px;
-  box-shadow:
-    5px 5px 12px #d6d6db,
-    -5px -5px 12px #ffffff;
-  overflow: hidden;
-  font-size: 14px;
-  color: #1d1d1f;
-}
-
-.el-table th,
-.el-table td {
-  padding: 12px 16px;
-  border-bottom: 1px solid #e2e2e7;
-}
-
-/* 弹窗 */
-.el-dialog {
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-  font-size: 15px;
-  color: #1d1d1f;
-}
-
-.el-dialog__header {
-  font-weight: 700;
-  font-size: 1.4rem;
-  border-bottom: none;
-  padding: 20px 24px;
-  background: #f8f8f8;
-  border-radius: 20px 20px 0 0;
-}
-
-/* 表单输入 */
-.el-input__inner,
-.el-select .el-input__inner,
-.el-date-editor.el-input__inner {
-  border-radius: 14px;
-  background: #f2f2f7;
-  border: 1px solid #d2d2d7;
-  box-shadow:
-    inset 2px 2px 5px #dcdce3,
-    inset -2px -2px 5px #ffffff;
-  color: #1d1d1f;
-}
-
-/* 下拉选择 */
-.el-select-dropdown {
-  border-radius: 14px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-}
-
-/* 按钮底部 */
-.el-dialog__footer {
-  padding: 16px 24px;
-  background: #f8f8f8;
-  border-radius: 0 0 20px 20px;
-  display: flex;
-  justify-content: flex-end;
-  gap: 16px;
-}
-
-/* 删除按钮颜色 */
-.el-button--text {
-  color: #ff3b30;
-  font-weight: 600;
+.selected-tip {
+  font-size: 13px;
+  color: var(--mac-text-secondary, #6e6e73);
+  margin-left: 4px;
 }
 </style>

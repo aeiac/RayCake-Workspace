@@ -1,18 +1,36 @@
 <template>
   <div class="mac-login">
-    <div class="login-box">
-      <img class="avatar"
-           src="https://raw.githubusercontent.com/lucasromerodb/liquid-glass-effect-macos/refs/heads/main/assets/finder.png"
-           alt="User Avatar" />
-      <input v-model="username" type="text" placeholder="用户名" class="input" />
-      <input v-model="password" type="password" placeholder="密码" class="input" />
+    <LiquidGlass variant="panel" class="login-box">
+      <div class="avatar-ring">
+        <svg class="avatar-svg" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="24" r="12" fill="rgba(255,255,255,0.92)" />
+          <path d="M12 54c0-11.046 8.954-18 20-18s20 6.954 20 18" fill="rgba(255,255,255,0.88)" />
+        </svg>
+      </div>
+      <div class="login-title">RayCake Blog</div>
+      <div class="login-subtitle">管理后台</div>
+      <input
+        v-model="username"
+        type="text"
+        placeholder="用户名"
+        class="input"
+        @keyup.enter="handleLogin"
+      />
+      <input
+        v-model="password"
+        type="password"
+        placeholder="密码"
+        class="input"
+        @keyup.enter="handleLogin"
+      />
       <button class="login-btn" @click="handleLogin">登录</button>
-    </div>
+    </LiquidGlass>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
+import LiquidGlass from '../../components/glass/LiquidGlass.vue'
 import { login } from '../../api/auth.js'
 import { ElMessage, ElLoading } from 'element-plus'
 import { useRouter } from 'vue-router'
@@ -82,41 +100,70 @@ html, body {
 }
 
 .login-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
-  padding: 40px 30px;
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-  width: 300px;
+  width: 330px;
+  padding: 36px 28px 32px;
+  box-sizing: border-box;
 }
 
-.avatar {
-  width: 100px;
-  height: 100px;
-  border-radius: 20%;
-  margin-bottom: 20px;
-  border: 2px solid white;
+.avatar-ring {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  margin-bottom: 14px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.12));
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.avatar-svg {
+  width: 56px;
+  height: 56px;
+}
+
+.login-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.login-subtitle {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.78);
+  margin: 4px 0 18px;
 }
 
 .input {
   width: 100%;
   padding: 10px 14px;
-  margin: 8px 0;
-  font-size: 16px;
-  border-radius: 8px;
+  margin: 6px 0;
+  font-size: 14.5px;
+  border-radius: 10px;
   border: none;
   background: rgba(255, 255, 255, 0.2);
-  color: white;
+  color: #ffffff;
   outline: none;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.2),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+  transition: background 0.18s ease, box-shadow 0.18s ease;
+  box-sizing: border-box;
+}
+
+.input:focus {
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.72),
+    0 0 0 3px rgba(0, 122, 255, 0.35);
 }
 
 .input::placeholder {
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.68);
 }
 
 .login-btn {
@@ -124,15 +171,21 @@ html, body {
   width: 100%;
   padding: 10px;
   border: none;
-  border-radius: 8px;
-  background-color: #007aff;
-  color: white;
-  font-size: 16px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1a88ff, #007aff);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s ease;
+  box-shadow: 0 4px 14px rgba(0, 122, 255, 0.38);
+  transition: filter 0.16s ease, transform 0.12s ease;
 }
 
 .login-btn:hover {
-  background-color: #3698ff;
+  filter: brightness(1.08);
+}
+
+.login-btn:active {
+  transform: scale(0.985);
 }
 </style>

@@ -1,52 +1,61 @@
 <template>
-  <div class="p-4 space-y-4">
-    <div class="flex items-center gap-2">
-      <el-input
-        v-model="searchKeyword"
-        placeholder="搜索IP、用户ID、理由"
-        clearable
-        style="width: 300px"
-        @input="handleSearch"
-      />
-      <el-button type="primary" @click="dialogVisible = true">添加黑名单</el-button>
-      <el-button type="danger" :disabled="!multipleSelection.length" @click="batchRemove">批量移除</el-button>
+  <div class="mac-page">
+    <div class="mac-toolbar-card">
+      <div class="mac-toolbar-group">
+        <el-input
+          v-model="searchKeyword"
+          placeholder="搜索IP、用户ID、理由"
+          clearable
+          style="width: 280px"
+          @input="handleSearch"
+        />
+      </div>
+      <div class="mac-toolbar-group">
+        <el-button type="primary" @click="dialogVisible = true">添加黑名单</el-button>
+        <el-button type="danger" :disabled="!multipleSelection.length" @click="batchRemove">批量移除</el-button>
+      </div>
     </div>
 
     <el-table
       :data="blacklist"
+      stripe
       border
       style="width: 100%"
       @selection-change="handleSelectionChange"
     >
-      <el-table-column type="selection" width="50" />
-      <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="ip_address" label="IP地址" width="160" />
-      <el-table-column prop="reason" label="封禁理由" />
-      <el-table-column prop="status" label="状态" width="100">
+      <el-table-column type="selection" width="48" />
+      <el-table-column prop="id" label="ID" width="70" align="center" />
+      <el-table-column prop="ip_address" label="IP地址" width="150" />
+      <el-table-column prop="reason" label="封禁理由" min-width="160" show-overflow-tooltip />
+      <el-table-column prop="status" label="状态" width="90" align="center">
         <template #default="{ row }">
-          <el-tag :type="row.status === 1 ? 'danger' : 'info'">
+          <el-tag :type="row.status === 1 ? 'danger' : 'info'" size="small">
             {{ row.status === 1 ? '启用' : '禁用' }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="ban_type" label="封禁类型" width="100">
+      <el-table-column prop="ban_type" label="封禁类型" width="95" align="center">
         <template #default="{ row }">
-          <el-tag :type="row.ban_type === 1 ? 'warning' : 'danger'">
+          <el-tag :type="row.ban_type === 1 ? 'warning' : 'danger'" size="small">
             {{ row.ban_type === 1 ? '临时' : '永久' }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="expired_at" label="截止时间" width="180" />
-      <el-table-column prop="created_at" label="添加时间" width="180" />
-      <el-table-column label="操作" fixed="right" width="100">
+      <el-table-column prop="expired_at" label="截止时间" width="165">
         <template #default="{ row }">
-          <el-button type="danger" size="small" @click="remove(row.id)">移除</el-button>
+          {{ row.expired_at || '-' }}
+        </template>
+      </el-table-column>
+      <el-table-column prop="created_at" label="添加时间" width="165" />
+      <el-table-column label="操作" width="90" align="center">
+        <template #default="{ row }">
+          <el-button type="danger" link size="small" @click="remove(row.id)">移除</el-button>
         </template>
       </el-table-column>
     </el-table>
 
     <!-- 添加黑名单对话框 -->
-    <el-dialog title="添加黑名单" v-model="dialogVisible" width="500px">
+    <el-dialog title="添加黑名单" v-model="dialogVisible" width="500px" append-to-body destroy-on-close>
       <el-form :model="form" label-width="100px">
         <el-form-item label="IP地址">
           <el-input v-model="form.ip_address" />

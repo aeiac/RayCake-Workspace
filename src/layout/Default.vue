@@ -1,76 +1,96 @@
 <script setup>
 	import {
 		ref,
+		computed,
+		onMounted,
+		onUnmounted,
 		defineAsyncComponent
 	} from 'vue'
 	import Bar from '../components/Navigation/Index.vue'
 	import Menubar from '../components/menubar/Index.vue'
 	import WindowBox from '../components/window/WindowBox.vue'
-	
-	
-	// 导航基础模块	
-	import Info from '../views/Home/Index.vue'
-	
+	import { extractPaginateData } from '../api/article'
+	import {
+		getDockList,
+		DEFAULT_DOCK_ITEMS,
+		DOCK_UPDATED_EVENT
+	} from '../api/system'
+
+	// 内置窗口模块映射
+	const moduleComponentMap = {
+		article: defineAsyncComponent(() => import('../views/Article/Index.vue')),
+		system: defineAsyncComponent(() => import('../views/System/Index.vue')),
+		log: defineAsyncComponent(() => import('../views/Log/Index.vue')),
+		home: defineAsyncComponent(() => import('../views/Home/Index.vue')),
+	}
 
 	const windows = ref([])
 	let idCount = 0
-	const clickedIndices = ref([])
+	const dockItems = ref([...DEFAULT_DOCK_ITEMS])
 
-	const pageMap = {
-		0: {
-			title: '文章管理',
-			component: defineAsyncComponent(() => import('../views/Article/Index.vue'))
-		},
-		1: {
-			title: '系统管理',
-			component: defineAsyncComponent(() => import('../views/System/Index.vue'))
+	// 计算当前已打开窗口对应的 Dock 索引
+	const activeDockIndices = computed(() => {
+		const openModules = new Set(windows.value.map(w => w.moduleKey))
+		return dockItems.value
+			.map((item, idx) => (openModules.has(item.path_url) ? idx : -1))
+			.filter(idx => idx !== -1)
+	})
+
+	async function loadDockItems() {
+		try {
+			const res = await getDockList({ status: 1, per_page: 50 })
+			if (res?.code === 200) {
+				const pageData = extractPaginateData(res.data)
+				if (pageData.data.length > 0) {
+					dockItems.value = pageData.data
+					return
+				}
+			}
+			dockItems.value = [...DEFAULT_DOCK_ITEMS]
+		} catch (error) {
+			console.error('加载 Dock 配置失败，使用默认配置:', error)
+			dockItems.value = [...DEFAULT_DOCK_ITEMS]
 		}
 	}
 
-	function findWindowByIndex(index) {
-		const page = pageMap[index]
-		return windows.value.find(w => w.title === page?.title)
-	}
+	function openModuleWindow(moduleKey, title) {
+		const component = moduleComponentMap[moduleKey]
+		if (!component) return
 
-	function findIndexByTitle(title) {
-		return Object.entries(pageMap).find(([index, page]) => page.title === title)?.[0]
-	}
-
-	function toggleWindow(index) {
-		const page = pageMap[index]
-		if (!page) return
-
-		const existing = findWindowByIndex(index)
+		const existing = windows.value.find(w => w.moduleKey === moduleKey)
 		if (existing) {
 			closeWindow(existing.id)
-		} else {
-			// 新窗口位置，左偏移起点 7vw + 每打开窗口10vw递增，top 每开一个窗口下移2vh
-			const leftOffset = 80 + windows.value.length * 20
-			const topOffset = 80 + windows.value.length * 50
-
-			windows.value.push({
-				id: ++idCount,
-				title: page.title,
-				component: page.component,
-				left: leftOffset,
-				top: topOffset,
-				maximized: false
-			})
-
-			if (!clickedIndices.value.includes(index)) {
-				clickedIndices.value.push(index)
-			}
+			return
 		}
+
+		const leftOffset = 80 + windows.value.length * 20
+		const topOffset = 60 + windows.value.length * 40
+
+		windows.value.push({
+			id: ++idCount,
+			moduleKey,
+			title,
+			component,
+			left: leftOffset,
+			top: topOffset,
+			maximized: false
+		})
+	}
+
+	function handleDockClick(index) {
+		const item = dockItems.value[index]
+		if (!item) return
+
+		const target = item.path_url || ''
+		if (/^https?:\/\//i.test(target)) {
+			window.open(target, '_blank', 'noopener,noreferrer')
+			return
+		}
+
+		openModuleWindow(target, item.name || '应用窗口')
 	}
 
 	function closeWindow(id) {
-		const win = windows.value.find(w => w.id === id)
-		if (!win) return
-
-		const index = findIndexByTitle(win.title)
-		if (index !== undefined) {
-			clickedIndices.value = clickedIndices.value.filter(i => i !== Number(index))
-		}
 		windows.value = windows.value.filter(w => w.id !== id)
 	}
 
@@ -90,39 +110,45 @@
 			}
 		})
 	}
+
 	function openUserWindow() {
-	  // 检查窗口是否已经打开
-	  const existing = windows.value.find(w => w.title === '设置')
-	  if (existing) {
-	    bringToFront(existing.id)
-	  } else {
-	    windows.value.push({
-	      id: ++idCount,
-	      title: '设置',
-	      component: Info, // 使用 Info.vue
-	      left: 100,        // 初始左偏移
-	      top: 100,         // 初始上偏移
-	      maximized: false
-	    })
-	  }
+		const existing = windows.value.find(w => w.moduleKey === 'home')
+		if (existing) {
+			bringToFront(existing.id)
+		} else {
+			openModuleWindow('home', '设置')
+		}
 	}
 
+	onMounted(() => {
+		loadDockItems()
+		window.addEventListener(DOCK_UPDATED_EVENT, loadDockItems)
+	})
+
+	onUnmounted(() => {
+		window.removeEventListener(DOCK_UPDATED_EVENT, loadDockItems)
+	})
 </script>
 
 <template>
-	<div>
+	<div class="desktop-top">
 		<Bar @avatar-click="openUserWindow" />
 	</div>
 
 	<div v-for="win in windows" :key="win.id" class="window-box-wrapper" :style="{ zIndex: windows.indexOf(win) + 1 }">
 		<WindowBox :title="win.title" :component="win.component" :left="win.left" :top="win.top"
 			:maximized="win.maximized" @close="closeWindow(win.id)" @toggle-maximize="toggleMaximize(win.id)"
-			@mousedown.native="bringToFront(win.id)" :style="{ zIndex: windows.indexOf(win) + 1 }" />
+			@mousedown="bringToFront(win.id)" :style="{ zIndex: windows.indexOf(win) + 1 }" />
 	</div>
 
-	<Menubar :clickedIndices="clickedIndices" @icon-click="toggleWindow" @icon-close="closeWindow" />
+	<Menubar :items="dockItems" :clickedIndices="activeDockIndices" @icon-click="handleDockClick" @icon-close="closeWindow" />
 </template>
 <style>
+	.desktop-top {
+		position: relative;
+		z-index: 3000;
+	}
+
 	html,
 	body,
 	#app {
@@ -133,7 +159,5 @@
 		background: url('../../public/login-back.jpg') no-repeat center center fixed;
 		background-size: cover;
 		background-color: #0d1117;
-		/* 背景图加载前的底色 */
-
 	}
 </style>

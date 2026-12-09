@@ -1,49 +1,50 @@
 <template>
-  <div>
-    <h1>网站访客管理列表</h1>
-
+  <div class="mac-page">
     <!-- 搜索区域 -->
-    <el-form :inline="true" size="small" class="search-form" @submit.native.prevent>
-      <el-form-item label="姓名">
-        <el-input v-model="searchForm.name" placeholder="请输入姓名"></el-input>
-      </el-form-item>
+    <div class="mac-toolbar-card">
+      <el-form :inline="true" @submit.prevent>
+        <el-form-item label="姓名">
+          <el-input v-model="searchForm.name" placeholder="请输入姓名" clearable style="width: 140px" />
+        </el-form-item>
 
-      <el-form-item label="IP地址">
-        <el-input v-model="searchForm.ip" placeholder="请输入IP"></el-input>
-      </el-form-item>
+        <el-form-item label="IP地址">
+          <el-input v-model="searchForm.ip" placeholder="请输入IP" clearable style="width: 140px" />
+        </el-form-item>
 
-      <el-form-item label="访问页面">
-        <el-input v-model="searchForm.page" placeholder="请输入访问页面"></el-input>
-      </el-form-item>
+        <el-form-item label="访问页面">
+          <el-input v-model="searchForm.page" placeholder="请输入访问页面" clearable style="width: 150px" />
+        </el-form-item>
 
-      <el-form-item label="访问时间">
-        <el-date-picker
-          v-model="searchForm.visitRange"
-          type="daterange"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          format="YYYY-MM-DD"
-          value-format="YYYY-MM-DD"
-          unlink-panels
-        />
-      </el-form-item>
+        <el-form-item label="访问时间">
+          <el-date-picker
+            v-model="searchForm.visitRange"
+            type="daterange"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+            unlink-panels
+            style="width: 240px"
+          />
+        </el-form-item>
 
-      <el-form-item>
-        <el-button type="primary" @click="handleSearch">搜索</el-button>
-        <el-button @click="resetSearch">重置</el-button>
-      </el-form-item>
-    </el-form>
+        <el-form-item>
+          <el-button type="primary" @click="handleSearch">搜索</el-button>
+          <el-button @click="resetSearch">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
 
     <!-- 批量操作按钮 -->
-    <div style="margin: 10px 0;">
-      <el-button 
-        type="danger" 
+    <div class="mac-action-bar">
+      <el-button
+        type="danger"
         :disabled="!multipleSelection.length"
         @click="batchDelete"
       >批量删除</el-button>
 
-      <el-button 
-        type="warning" 
+      <el-button
+        type="warning"
         :disabled="!multipleSelection.length"
         @click="openBatchRemarkDialog"
       >批量添加备注</el-button>
@@ -52,41 +53,43 @@
     <!-- 访客列表表格 -->
     <el-table
       :data="pagedVisitors"
+      stripe
       border
       style="width: 100%"
       @selection-change="handleSelectionChange"
       :row-key="row => row.id"
     >
-      <el-table-column type="selection" width="55"></el-table-column>
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="name" label="姓名/昵称" width="140" />
-      <el-table-column prop="lastVisit" label="访问时间" width="180" />
-      <el-table-column prop="ip" label="IP地址" width="140" />
-      <el-table-column prop="page" label="访问页面" />
-      <el-table-column prop="device" label="设备/浏览器" width="180" />
-      <el-table-column label="备注" width="220">
+      <el-table-column type="selection" width="48" />
+      <el-table-column prop="id" label="ID" width="70" align="center" />
+      <el-table-column prop="name" label="姓名/昵称" width="120" />
+      <el-table-column prop="lastVisit" label="访问时间" width="165" />
+      <el-table-column prop="ip" label="IP地址" width="135" />
+      <el-table-column prop="page" label="访问页面" min-width="120" show-overflow-tooltip />
+      <el-table-column prop="device" label="设备/浏览器" min-width="150" show-overflow-tooltip />
+      <el-table-column label="备注" width="150" show-overflow-tooltip>
         <template #default="{ row }">
           <el-tooltip effect="dark" content="点击编辑备注" placement="top">
-            <span @click="openRemarkDialog(row)" style="cursor: pointer; color: #409eff;">
+            <span @click="openRemarkDialog(row)" class="remark-link">
               {{ row.remark || '无备注' }}
             </span>
           </el-tooltip>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="150">
+      <el-table-column label="操作" width="90" align="center">
         <template #default="{ row }">
-          <el-button size="small" type="danger" @click="deleteVisitor(row.id)">删除</el-button>
+          <el-button size="small" type="danger" link @click="deleteVisitor(row.id)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
 
     <!-- 分页 -->
-    <div style="margin-top: 20px; text-align: right;">
+    <div class="mac-pagination">
       <el-pagination
+        background
         @current-change="pageChange"
         :current-page="currentPage"
         :page-size="pageSize"
-        layout="prev, pager, next"
+        layout="total, prev, pager, next"
         :total="filteredVisitors.length"
       />
     </div>
@@ -94,8 +97,10 @@
     <!-- 编辑备注弹窗 -->
     <el-dialog
       title="编辑备注"
-      :visible.sync="remarkDialogVisible"
-      width="400px"
+      v-model="remarkDialogVisible"
+      width="420px"
+      append-to-body
+      destroy-on-close
     >
       <el-input
         type="textarea"
@@ -112,8 +117,10 @@
     <!-- 批量备注弹窗 -->
     <el-dialog
       title="批量添加备注"
-      :visible.sync="batchRemarkDialogVisible"
-      width="400px"
+      v-model="batchRemarkDialogVisible"
+      width="420px"
+      append-to-body
+      destroy-on-close
     >
       <el-input
         type="textarea"
@@ -280,12 +287,8 @@ function pageChange(page) {
 </script>
 
 <style scoped>
-h1 {
-  margin-bottom: 20px;
-  color: #333;
-}
-
-.search-form {
-  margin-bottom: 10px;
+.remark-link {
+  cursor: pointer;
+  color: var(--mac-blue, #007aff);
 }
 </style>

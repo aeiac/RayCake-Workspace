@@ -10,6 +10,10 @@ const treeData = ref([
   {
     label: '游客列表',
     component: defineAsyncComponent(() => import('./components/TouristList.vue'))
+  },
+  {
+    label: '菜单管理',
+    component: defineAsyncComponent(() => import('./components/DockConfig.vue'))
   }
 ])
 
