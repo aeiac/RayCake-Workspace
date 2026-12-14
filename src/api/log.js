@@ -15,3 +15,11 @@ export const getSystemStats = () =>
 /** 获取操作日志分页列表 */
 export const getLogList = (params = {}) =>
 	apiClient.get('/system/log/list', { params })
+
+/** 获取回调日志分页列表 */
+export const getCallbackLogList = (params = {}) =>
+	apiClient.get('/system/log/callback-list', { params })
+
+/** 逻辑删除回调日志 */
+export const deleteCallbackLog = (logId) =>
+	apiClient.post(`/system/log/callback-delete/${logId}`)

@@ -12,9 +12,13 @@
     "@wangeditor/editor": "^5.1.23",
     "@wangeditor/editor-for-vue": "^5.1.12",
     "axios": "^1.12.2",
+    "china-geojson": "^1.0.0",
+    "echarts": "^6.1.0",
     "element-plus": "^2.10.1",
+    "topojson-client": "^3.1.0",
     "vue": "^3.5.13",
-    "vue-router": "^4.5.1"
+    "vue-router": "^4.5.1",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.3",

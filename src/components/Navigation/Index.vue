@@ -10,11 +10,14 @@
 		/>
       <span v-if="user.nickname" class="user-name">{{ user.nickname }}</span>
 	  <ul class="menu-list">
-	    <li class="menu-item">设置</li>
-	    <li class="menu-item">日志</li>
-	    <li class="menu-item">数据</li>
-	    <li class="menu-item">博客</li>
-	    <li class="menu-item">帮助</li>	
+	    <li
+        v-for="item in systemSettings.topBarMenuItems"
+        :key="item.id"
+        class="menu-item"
+        @click="handleMenuClick(item)"
+      >
+        {{ item.label }}
+      </li>
 	  </ul>
     </div>
 
@@ -23,20 +26,66 @@
 
     <!-- 右侧状态图标 -->
     <div class="mac-navbar-right">
-      <span class="status-icon" title="Spotlight 聚焦搜索 (Ctrl+K)" @click="$emit('open-spotlight')">
+      <span
+        v-if="systemSettings.topBarShowSearch"
+        class="status-icon"
+        title="Spotlight 聚焦搜索 (Ctrl+K)"
+        @click="$emit('open-spotlight')"
+      >
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="7" />
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
         </svg>
       </span>
-      <span class="status-icon" title="音量">
+      <span
+        v-if="systemSettings.topBarShowThemeToggle"
+        class="status-icon"
+        :title="isDark ? '切换为浅色主题' : '切换为暗黑工作站主题'"
+        @click="toggleTheme"
+      >
+        <svg
+          v-if="isDark"
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="5" />
+          <line x1="12" y1="1" x2="12" y2="3" />
+          <line x1="12" y1="21" x2="12" y2="23" />
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+          <line x1="1" y1="12" x2="3" y2="12" />
+          <line x1="21" y1="12" x2="23" y2="12" />
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+        </svg>
+        <svg
+          v-else
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      </span>
+      <span v-if="systemSettings.topBarShowStatusIcons" class="status-icon" title="音量">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
           <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
           <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
         </svg>
       </span>
-      <span class="status-icon" title="电量 100%">
+      <span v-if="systemSettings.topBarShowStatusIcons" class="status-icon" title="电量 100%">
         <svg viewBox="0 0 26 14" width="20" height="12" fill="none" stroke="currentColor" stroke-width="1.6">
           <rect x="1" y="2" width="20" height="10" rx="2.5" />
           <rect x="3.2" y="4.2" width="15.6" height="5.6" rx="1" fill="currentColor" stroke="none" />
@@ -50,7 +99,7 @@
           <line x1="21" y1="12" x2="9" y2="12" />
         </svg>
       </span>
-      <span class="time">{{ currentTime }}</span>
+      <span v-if="systemSettings.topBarShowClock" class="time">{{ currentTime }}</span>
     </div>
   </LiquidGlass>
 </template>
@@ -63,6 +112,23 @@ import { ElLoading, ElMessage } from 'element-plus'
 
 import 'element-plus/theme-chalk/el-loading.css'
 import { out } from '../../api/auth'
+import { systemSettings } from '../../utils/settingsStore'
+
+const emit = defineEmits(['avatar-click', 'open-spotlight', 'open-module'])
+
+function handleMenuClick(item) {
+  const target = String(item?.target || '').trim()
+  if (!target) return
+  if (target === 'spotlight') {
+    emit('open-spotlight')
+    return
+  }
+  if (/^https?:\/\//i.test(target)) {
+    window.open(target, '_blank', 'noopener,noreferrer')
+    return
+  }
+  emit('open-module', { moduleKey: target, title: item.label || '应用' })
+}
 
 const formatMacTime = () => {
   const now = new Date()
@@ -78,6 +144,21 @@ const router = useRouter()
 const currentTime = ref(formatMacTime())
 const user = ref({})
 const defaultAvatar = 'https://cdn-icons-png.flaticon.com/512/149/149071.png'
+const isDark = ref(document.documentElement.getAttribute('data-theme') === 'dark')
+
+const toggleTheme = () => {
+  const nextDark = !isDark.value
+  isDark.value = nextDark
+  if (nextDark) {
+    document.documentElement.setAttribute('data-theme', 'dark')
+    document.documentElement.classList.add('dark')
+    localStorage.setItem('raycake_theme', 'dark')
+  } else {
+    document.documentElement.removeAttribute('data-theme')
+    document.documentElement.classList.remove('dark')
+    localStorage.setItem('raycake_theme', 'light')
+  }
+}
 
 // 加载本地用户信息
 onMounted(() => {

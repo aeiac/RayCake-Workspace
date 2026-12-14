@@ -1,14 +1,14 @@
 <template>
   <div class="desktop-widgets">
     <!-- 时钟与日期小组件 -->
-    <LiquidGlass variant="panel" class="widget-card clock-widget">
+    <LiquidGlass v-if="systemSettings.showClockWidget" variant="panel" class="widget-card clock-widget">
       <div class="widget-greeting">{{ greeting }}</div>
       <div class="widget-time">{{ timeStr }}</div>
       <div class="widget-date">{{ dateStr }}</div>
     </LiquidGlass>
 
     <!-- 快捷便签小组件（自动持久化到 localStorage） -->
-    <LiquidGlass variant="panel" class="widget-card note-widget">
+    <LiquidGlass v-if="systemSettings.showNoteWidget" variant="panel" class="widget-card note-widget">
       <div class="note-header">
         <span>快捷便签</span>
         <button v-if="noteText" type="button" class="note-clear" @click="clearNote">清空</button>
@@ -26,6 +26,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import LiquidGlass from '../glass/LiquidGlass.vue'
+import { systemSettings } from '../../utils/settingsStore'
 
 const STORAGE_KEY = 'raycake_desktop_quick_note'
 

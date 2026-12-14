@@ -4,8 +4,8 @@
       left: pos.x + 'px',
       width: width + 'px',
       height: height + 'px',
-      zIndex: zIndex
-    }" @mousedown="handleWindowMouseDown">
+      zIndex: props.zIndex
+    }" @mousedown.capture="handleWindowMouseDown">
 		<div class="header" @mousedown.stop="handleHeaderMouseDown" @dblclick="onHeaderDblClick">
 			<div class="window-controls">
 				<span class="close" title="关闭" @click.stop="handleClose"></span>
@@ -64,7 +64,6 @@
 	})
 	const width = ref(460)
 	const height = ref(320)
-	const zIndex = ref(props.zIndex)
 
 	const isMinimized = ref(false)
 	const isMaximized = ref(props.maximized)
@@ -124,11 +123,8 @@
 		emit('bring-to-front')
 	}
 
-	function handleWindowMouseDown(e) {
-		// 只有点击窗口非内容区域时才触发置顶
-		if (e.target === e.currentTarget || e.target.closest('.header')) {
-			emit('bring-to-front')
-		}
+	function handleWindowMouseDown() {
+		emit('bring-to-front')
 	}
 
 	let startX = 0,
@@ -235,15 +231,11 @@
 	watch(() => props.top, (newVal) => {
 		pos.value.y = newVal
 	})
-
-	watch(() => props.zIndex, (newVal) => {
-		zIndex.value = newVal
-	})
 </script>
 
 <style scoped>
 	.window {
-		position: absolute;
+		position: fixed !important;
 		user-select: none;
 		-webkit-user-select: none;
 		transition: width 0.2s, height 0.2s, border-radius 0.2s;

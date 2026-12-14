@@ -2,36 +2,30 @@
 import { ref, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import VerticalMenu from '../../components/menubar/VerticalMenu.vue'
 
-const ArticleStats = defineAsyncComponent(() => import('./components/ArticleStats.vue'))
-const SystemStats = defineAsyncComponent(() => import('./components/SystemStats.vue'))
+const DataOverview = defineAsyncComponent(() => import('./components/DataOverview.vue'))
 const LogList = defineAsyncComponent(() => import('./components/LogList.vue'))
+const CallbackLogList = defineAsyncComponent(() => import('./components/CallbackLogList.vue'))
 
 const treeData = ref([
   {
-    label: '数据可视化',
-    id: 0,
-    children: [
-      {
-        label: '文章数据可视化',
-        id: 1,
-        component: ArticleStats
-      },
-      {
-        label: '系统可视化',
-        id: 2,
-        component: SystemStats
-      }
-    ]
+    label: '数据',
+    id: 1,
+    component: DataOverview
   },
   {
     label: '操作日志',
-    id: 3,
+    id: 2,
     component: LogList
+  },
+  {
+    label: '回调日志',
+    id: 3,
+    component: CallbackLogList
   }
 ])
 
 const defaultProps = { children: 'children', label: 'label' }
-const currentComponent = ref(ArticleStats)
+const currentComponent = ref(DataOverview)
 const asideWidth = ref('210px')
 
 function updateWidth() {

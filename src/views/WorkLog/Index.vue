@@ -2,7 +2,7 @@
   <div class="mac-file-frame worklog-frame" @keydown.ctrl.s.prevent="handleSave" @keydown.meta.s.prevent="handleSave">
     <el-container>
       <!-- 左侧文档列表 -->
-      <el-aside width="248px" class="tree-aside worklog-aside">
+      <el-aside width="268px" class="tree-aside worklog-aside">
         <div class="aside-top">
           <el-input
             v-model="keyword"
@@ -11,9 +11,50 @@
             size="small"
             @input="handleSearchDebounced"
           />
-          <el-button type="primary" size="small" @click="createNewDraft">
-            新建文档
-          </el-button>
+
+          <div class="aside-filters">
+            <el-select
+              v-model="filterProjectId"
+              placeholder="全部项目"
+              clearable
+              size="small"
+              style="flex: 1"
+              @change="fetchList(false)"
+            >
+              <el-option label="全部项目" value="" />
+              <el-option
+                v-for="proj in workbenchProjects"
+                :key="proj.id"
+                :label="proj.name"
+                :value="proj.id"
+              />
+            </el-select>
+            <el-select
+              v-model="filterCategory"
+              placeholder="全部分类"
+              clearable
+              size="small"
+              style="width: 102px"
+              @change="fetchList(false)"
+            >
+              <el-option label="全部分类" value="" />
+              <el-option
+                v-for="cat in allCategoryOptions"
+                :key="cat"
+                :label="cat"
+                :value="cat"
+              />
+            </el-select>
+          </div>
+
+          <div class="aside-actions-row">
+            <el-button type="primary" size="small" style="flex: 1" @click="createNewDraft">
+              + 新建文档
+            </el-button>
+            <el-button size="small" plain @click="openNewProjectDialog">
+              + 项目
+            </el-button>
+          </div>
         </div>
 
         <div class="doc-list" v-loading="listLoading">
@@ -28,11 +69,15 @@
               <span v-if="item.is_pinned" class="pin-badge">置顶</span>
               <span class="title-text">{{ item.title || '无标题文档' }}</span>
             </div>
+            <div class="doc-item-tags">
+              <span v-if="item.project_name" class="doc-proj-badge">{{ item.project_name }}</span>
+              <span class="doc-cat-badge">{{ item.category || '通用文档' }}</span>
+            </div>
             <div class="doc-item-time">{{ formatTime(item.updated_at || item.created_at) }}</div>
           </div>
 
           <div v-if="!listLoading && !docList.length" class="doc-empty">
-            暂无 Markdown 文档，点击上方「新建文档」开始记录
+            暂无匹配的 Markdown 文档，点击上方「+ 新建文档」开始记录
           </div>
         </div>
       </el-aside>
@@ -92,6 +137,53 @@
                 {{ currentId ? '保存' : '创建并保存' }}
               </el-button>
             </div>
+          </div>
+
+          <!-- 文档归属栏：关联个人工作台项目 + 文档分类 -->
+          <div class="md-meta-bar">
+            <div class="meta-field">
+              <span class="meta-label">所属项目</span>
+              <el-select
+                v-model="doc.project_id"
+                placeholder="关联个人工作台项目（可选）"
+                clearable
+                size="small"
+                style="width: 210px"
+                @change="onDocProjectChange"
+              >
+                <el-option
+                  v-for="proj in workbenchProjects"
+                  :key="proj.id"
+                  :label="proj.name"
+                  :value="proj.id"
+                />
+              </el-select>
+            </div>
+
+            <div class="meta-field">
+              <span class="meta-label">文档分类</span>
+              <el-select
+                v-model="doc.category"
+                filterable
+                allow-create
+                default-first-option
+                placeholder="选择或输入分类"
+                size="small"
+                style="width: 150px"
+                @change="markDirty"
+              >
+                <el-option
+                  v-for="cat in allCategoryOptions"
+                  :key="cat"
+                  :label="cat"
+                  :value="cat"
+                />
+              </el-select>
+            </div>
+
+            <el-button link type="primary" size="small" @click="openNewProjectDialog">
+              + 同步新建工作台项目
+            </el-button>
           </div>
 
           <!-- Markdown 快捷语法工具栏 + 视图切换 -->
@@ -154,6 +246,40 @@
         </div>
       </el-main>
     </el-container>
+
+    <!-- 快捷新建项目弹窗（直接同步到个人工作台） -->
+    <el-dialog
+      v-model="newProjectVisible"
+      title="新建项目（同步至个人工作台）"
+      width="430px"
+      append-to-body
+      destroy-on-close
+    >
+      <el-form label-width="82px">
+        <el-form-item label="项目名称" required>
+          <el-input
+            v-model="newProjectForm.name"
+            placeholder="例如：个人博客 3.0 升级"
+            maxlength="50"
+          />
+        </el-form-item>
+        <el-form-item label="项目说明">
+          <el-input
+            v-model="newProjectForm.desc"
+            type="textarea"
+            :rows="2"
+            placeholder="简述项目目标，将同步出现在工作台项目工作流与资源库中..."
+            maxlength="140"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="newProjectVisible = false">取消</el-button>
+        <el-button type="primary" :loading="creatingProject" @click="submitNewProject">
+          创建并关联
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -168,24 +294,48 @@ import {
   updateWorkLog,
   deleteWorkLog,
 } from '../../api/worklog'
+import {
+  loadWorkbench,
+  saveWorkbenchModule,
+  readLocalWorkbench,
+  writeLocalWorkbench,
+} from '../../api/workbench'
 import { renderMarkdown } from '../../utils/markdown'
+
+const DEFAULT_CATEGORIES = ['项目文档', '技术笔记', '架构设计', '问题排查', '会议纪要', '通用文档']
 
 const listLoading = ref(false)
 const detailLoading = ref(false)
 const saving = ref(false)
 const keyword = ref('')
+const filterProjectId = ref('')
+const filterCategory = ref('')
 const docList = ref([])
 const currentId = ref(null)
 const dirty = ref(false)
 const viewMode = ref('split')
+
+const workbenchProjects = ref([])
+const newProjectVisible = ref(false)
+const creatingProject = ref(false)
+const newProjectForm = reactive({ name: '', desc: '' })
 
 const textareaRef = ref(null)
 const fileInputRef = ref(null)
 
 const doc = reactive({
   title: '',
+  category: '通用文档',
+  project_id: '',
+  project_name: '',
   content: '',
   is_pinned: 0,
+})
+
+const allCategoryOptions = computed(() => {
+  const extra = docList.value.map((d) => d.category).filter(Boolean)
+  if (doc.category) extra.push(doc.category)
+  return Array.from(new Set([...DEFAULT_CATEGORIES, ...extra]))
 })
 
 const syntaxTools = [
@@ -231,11 +381,103 @@ function markDirty() {
   dirty.value = true
 }
 
+async function loadWorkbenchProjects() {
+  const local = readLocalWorkbench()
+  if (Array.isArray(local.workflows) && local.workflows.length) {
+    workbenchProjects.value = local.workflows
+  }
+  try {
+    const res = await loadWorkbench()
+    const remoteWorkflows = res?.data?.modules?.workflows
+    if (Array.isArray(remoteWorkflows) && remoteWorkflows.length) {
+      workbenchProjects.value = remoteWorkflows
+    }
+  } catch {
+    // 保留本地缓存项目列表
+  }
+}
+
+function onDocProjectChange(projectId) {
+  const found = workbenchProjects.value.find((p) => p.id === projectId)
+  doc.project_name = found ? found.name : ''
+  markDirty()
+}
+
+function openNewProjectDialog() {
+  newProjectForm.name = ''
+  newProjectForm.desc = ''
+  newProjectVisible.value = true
+}
+
+async function submitNewProject() {
+  const name = newProjectForm.name.trim()
+  if (!name) {
+    ElMessage.warning('请输入项目名称')
+    return
+  }
+  creatingProject.value = true
+  try {
+    const now = Date.now()
+    const newProj = {
+      id: `wf_${now}`,
+      name,
+      desc: newProjectForm.desc.trim() || '由工作日志快捷创建的项目',
+      nodes: [
+        {
+          id: `node_${now}_1`,
+          title: '需求梳理与文档编写',
+          status: 'in_progress',
+          owner: 'Ray',
+          dueDate: new Date().toISOString().slice(0, 10),
+          dependsOn: [],
+          checklist: [{ id: `ck_${now}_1`, text: '完善项目初始文档', done: false }],
+          notes: '',
+        },
+        {
+          id: `node_${now}_2`,
+          title: '开发实现与验收',
+          status: 'upcoming',
+          owner: 'Ray',
+          dueDate: '',
+          dependsOn: [`node_${now}_1`],
+          checklist: [{ id: `ck_${now}_2`, text: '完成功能验收', done: false }],
+          notes: '',
+        },
+      ],
+    }
+
+    const nextWorkflows = [newProj, ...workbenchProjects.value]
+    workbenchProjects.value = nextWorkflows
+
+    // 同步写回个人工作台本地缓存与后端
+    const local = readLocalWorkbench()
+    writeLocalWorkbench({ ...local, workflows: nextWorkflows })
+    try {
+      await saveWorkbenchModule('workflows', nextWorkflows)
+    } catch {
+      // 后端异常时静默保留本地
+    }
+
+    doc.project_id = newProj.id
+    doc.project_name = newProj.name
+    if (!doc.category || doc.category === '通用文档') {
+      doc.category = '项目文档'
+    }
+    markDirty()
+    newProjectVisible.value = false
+    ElMessage.success(`已创建项目「${name}」并同步到个人工作台`)
+  } finally {
+    creatingProject.value = false
+  }
+}
+
 async function fetchList(autoSelectFirst = false) {
   listLoading.value = true
   try {
     const params = { per_page: 50 }
     if (keyword.value.trim()) params.keyword = keyword.value.trim()
+    if (filterProjectId.value) params.project_id = filterProjectId.value
+    if (filterCategory.value) params.category = filterCategory.value
     const res = await getWorkLogList(params)
     if (res?.code === 200) {
       const pageData = extractPaginateData(res.data)
@@ -261,6 +503,9 @@ async function selectDoc(id) {
     if (res?.code === 200 && res.data?.info) {
       const info = res.data.info
       doc.title = info.title || ''
+      doc.category = info.category || '通用文档'
+      doc.project_id = info.project_id || ''
+      doc.project_name = info.project_name || ''
       doc.content = info.content || ''
       doc.is_pinned = Number(info.is_pinned || 0)
       dirty.value = false
@@ -277,6 +522,10 @@ async function selectDoc(id) {
 function createNewDraft() {
   currentId.value = null
   doc.title = ''
+  doc.category = filterCategory.value || (filterProjectId.value ? '项目文档' : '通用文档')
+  doc.project_id = filterProjectId.value || ''
+  const matchedProj = workbenchProjects.value.find((p) => p.id === doc.project_id)
+  doc.project_name = matchedProj ? matchedProj.name : ''
   doc.content = ''
   doc.is_pinned = 0
   dirty.value = false
@@ -293,8 +542,12 @@ async function handleSave() {
 
   saving.value = true
   try {
+    const matchedProj = workbenchProjects.value.find((p) => p.id === doc.project_id)
     const payload = {
       title: doc.title.trim(),
+      category: (doc.category || '通用文档').trim(),
+      project_id: doc.project_id || '',
+      project_name: matchedProj ? matchedProj.name : (doc.project_name || ''),
       content: doc.content,
       is_pinned: doc.is_pinned ? 1 : 0,
     }
@@ -428,6 +681,7 @@ function exportMarkdown() {
 }
 
 onMounted(() => {
+  loadWorkbenchProjects()
   fetchList(true)
 })
 </script>
@@ -450,6 +704,66 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.aside-filters,
+.aside-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.doc-item-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.doc-proj-badge {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(0, 122, 255, 0.12);
+  color: #0066d6;
+  font-size: 10.5px;
+  font-weight: 600;
+  max-width: 130px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.doc-cat-badge {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--mac-text-secondary);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.md-meta-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--mac-divider);
+  background: rgba(248, 248, 250, 0.55);
+}
+
+.meta-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.meta-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mac-text-secondary);
+  white-space: nowrap;
 }
 
 .doc-list {

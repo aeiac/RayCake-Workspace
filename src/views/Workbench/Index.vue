@@ -73,11 +73,24 @@
           @delete-goal="deleteGoal"
         />
 
+        <WorkflowPanel
+          v-else-if="activeTab === 'workflow'"
+          :workflows="state.workflows"
+          @update-workflows="updateWorkflows"
+        />
+
         <ResourcePanel
           v-else-if="activeTab === 'resource'"
           :resources="state.resources"
           @add-resource="addResource"
           @delete-resource="deleteResource"
+        />
+
+        <AssetLibraryPanel
+          v-else-if="activeTab === 'assets'"
+          :workflows="state.workflows"
+          :assets="state.assets"
+          @update-assets="updateAssets"
         />
 
         <HealthPanel
@@ -135,7 +148,9 @@ import OverviewPanel from './components/OverviewPanel.vue'
 import TodoPanel from './components/TodoPanel.vue'
 import CalendarPanel from './components/CalendarPanel.vue'
 import GoalPanel from './components/GoalPanel.vue'
+import WorkflowPanel from './components/WorkflowPanel.vue'
 import ResourcePanel from './components/ResourcePanel.vue'
+import AssetLibraryPanel from './components/AssetLibraryPanel.vue'
 import HealthPanel from './components/HealthPanel.vue'
 import ReviewPanel from './components/ReviewPanel.vue'
 
@@ -170,7 +185,119 @@ const state = reactive({
     { id: 1, title: '个人工作站 2.0 上线', category: '项目', milestone: '前后端联调与生产部署', progress: 65 },
     { id: 2, title: '全年输出 30 篇高质量技术文章', category: '写作', milestone: '保持每周至少 1 篇更新', progress: 30 },
   ],
+  workflows: [
+    {
+      id: 'wf_default_1',
+      name: '个人工作站 2.0 发布流水线',
+      desc: '从需求规划、前后端并行开发到联调验收与线上发布的标准阶段流水线',
+      nodes: [
+        {
+          id: 'n_brief',
+          title: '需求拆解与原型',
+          status: 'done',
+          owner: 'Ray',
+          dueDate: '2026-12-01',
+          dependsOn: [],
+          checklist: [
+            { id: 'c1', text: '确定核心模块边界', done: true },
+            { id: 'c2', text: '梳理数据结构与接口清单', done: true },
+          ],
+          notes: '所有核心模块按极简工作台规范设计。',
+        },
+        {
+          id: 'n_backend',
+          title: '后端接口与数据表',
+          status: 'done',
+          owner: 'Ray',
+          dueDate: '2026-12-05',
+          dependsOn: ['n_brief'],
+          checklist: [
+            { id: 'c3', text: '编写 Migration 与 Model', done: true },
+            { id: 'c4', text: '实现 Service 与 Controller', done: true },
+          ],
+          notes: '统一走 /admin 路由与 GlobalFunMiddleware。',
+        },
+        {
+          id: 'n_frontend',
+          title: '前端页面与交互',
+          status: 'in_progress',
+          owner: 'Ray',
+          dueDate: '2026-12-10',
+          dependsOn: ['n_brief'],
+          checklist: [
+            { id: 'c5', text: '文件中心详情侧栏', done: true },
+            { id: 'c6', text: '可视化节点工作流与暗色模式', done: false },
+          ],
+          notes: '保持默认浅色主题样式不变。',
+        },
+        {
+          id: 'n_verify',
+          title: '联调测试与构建',
+          status: 'upcoming',
+          owner: 'Ray',
+          dueDate: '2026-12-12',
+          dependsOn: ['n_backend', 'n_frontend'],
+          checklist: [
+            { id: 'c7', text: '执行前端生产构建检查', done: false },
+            { id: 'c8', text: '回归核心增删改查流程', done: false },
+          ],
+          notes: '',
+        },
+        {
+          id: 'n_release',
+          title: '正式上线与文档同步',
+          status: 'upcoming',
+          owner: 'Ray',
+          dueDate: '2026-12-15',
+          dependsOn: ['n_verify'],
+          checklist: [
+            { id: 'c9', text: '推送仓库并部署容器', done: false },
+            { id: 'c10', text: '更新功能说明文档', done: false },
+          ],
+          notes: '',
+        },
+      ],
+    },
+  ],
   resources: [],
+  assets: {
+    folders: [
+      { id: 'dir_media', projectId: 'wf_default_1', parentId: '', name: '图片与视频素材', createdAt: '2026-12-01' },
+      { id: 'dir_docs', projectId: 'wf_default_1', parentId: '', name: '技术与方案文档', createdAt: '2026-12-01' },
+    ],
+    items: [
+      {
+        id: 'ast_default_1',
+        projectId: 'wf_default_1',
+        parentId: '',
+        nodeId: 'n_brief',
+        name: '个人工作站 2.0 架构与接口规范.md',
+        kind: 'document',
+        ext: 'MD',
+        url: '',
+        coverUrl: '',
+        sizeText: '18.4 KB',
+        tags: ['架构', '规范'],
+        notes: '记录后台管理各模块接口约定与数据表结构。',
+        createdAt: '2026-12-01',
+      },
+      {
+        id: 'ast_default_2',
+        projectId: 'wf_default_1',
+        parentId: '',
+        nodeId: 'n_frontend',
+        name: 'Element Plus 官方组件文档',
+        kind: 'link',
+        ext: 'LINK',
+        url: 'https://element-plus.org/zh-CN/',
+        coverUrl: '',
+        sizeText: '外链',
+        tags: ['前端', 'UI'],
+        notes: '前端后台组件与暗黑模式 CSS 变量参考。',
+        createdAt: '2026-12-05',
+      },
+    ],
+  },
   health: {
     waterTarget: 2000,
     logs: [],
@@ -194,12 +321,20 @@ const navGroups = computed(() => [
       { key: 'todo', label: '今日待办', badge: pendingTodoCount.value },
       { key: 'calendar', label: '周日历' },
       { key: 'goal', label: '目标与规划', badge: state.goals.length },
+      { key: 'workflow', label: '项目工作流', badge: state.workflows.length },
     ],
   },
   {
     title: '知识与资料',
     items: [
       { key: 'resource', label: '统一资料库', badge: state.resources.length },
+      {
+        key: 'assets',
+        label: '资源库',
+        badge: Array.isArray(state.assets)
+          ? state.assets.length
+          : (state.assets?.items?.length || 0),
+      },
     ],
   },
   {
@@ -216,7 +351,9 @@ async function persistModule(moduleKey) {
     todos: state.todos,
     schedule: state.schedule,
     goals: state.goals,
+    workflows: state.workflows,
     resources: state.resources,
+    assets: state.assets,
     health: state.health,
     reviews: state.reviews,
   })
@@ -231,7 +368,7 @@ async function initWorkbench() {
   loading.value = true
   // 先读取本地缓存保证首屏无闪烁
   const local = readLocalWorkbench()
-  for (const key of ['todos', 'schedule', 'goals', 'resources', 'health', 'reviews']) {
+  for (const key of ['todos', 'schedule', 'goals', 'workflows', 'resources', 'assets', 'health', 'reviews']) {
     if (local[key] !== undefined) {
       state[key] = local[key]
     }
@@ -241,7 +378,7 @@ async function initWorkbench() {
     const res = await loadWorkbench()
     if (res?.code === 200 && res.data) {
       const remoteModules = res.data.modules || {}
-      for (const key of ['todos', 'schedule', 'goals', 'resources', 'health', 'reviews']) {
+      for (const key of ['todos', 'schedule', 'goals', 'workflows', 'resources', 'assets', 'health', 'reviews']) {
         if (remoteModules[key] !== undefined) {
           state[key] = remoteModules[key]
         }
@@ -320,6 +457,12 @@ function deleteGoal(id) {
   persistModule('goals')
 }
 
+// 项目工作流操作
+function updateWorkflows(nextWorkflows) {
+  state.workflows = nextWorkflows
+  persistModule('workflows')
+}
+
 // 资料库操作
 function addResource(item) {
   state.resources = [item, ...state.resources]
@@ -330,6 +473,12 @@ function addResource(item) {
 function deleteResource(id) {
   state.resources = state.resources.filter(r => r.id !== id)
   persistModule('resources')
+}
+
+// 项目资源库操作
+function updateAssets(nextAssets) {
+  state.assets = nextAssets
+  persistModule('assets')
 }
 
 // 健康操作

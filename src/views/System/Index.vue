@@ -14,6 +14,10 @@ const treeData = ref([
   {
     label: '菜单管理',
     component: defineAsyncComponent(() => import('./components/DockConfig.vue'))
+  },
+  {
+    label: '权限管理',
+    component: defineAsyncComponent(() => import('./components/PermissionManage.vue'))
   }
 ])
 

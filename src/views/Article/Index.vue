@@ -22,6 +22,11 @@ const treeData = ref([
     label: '标签管理',
     id: 3,
     component: defineAsyncComponent(() => import('./components/ArticleTagManage.vue'))
+  },
+  {
+    label: '留言板审核',
+    id: 4,
+    component: defineAsyncComponent(() => import('../System/components/GuestbookManage.vue'))
   }
 ])
 

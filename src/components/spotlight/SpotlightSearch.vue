@@ -70,15 +70,14 @@ const articleHits = ref([])
 const worklogHits = ref([])
 
 const builtInApps = [
-  { key: 'app-workbench', group: 'app', groupLabel: '应用', title: '工作台', sub: '个人成长、待办、日历、目标、健康与复盘', moduleKey: 'workbench' },
-  { key: 'app-article', group: 'app', groupLabel: '应用', title: '文章管理', sub: '文章列表 / 创作 / 分类 / 标签', moduleKey: 'article' },
+  { key: 'app-workbench', group: 'app', groupLabel: '应用', title: '工作台', sub: '个人成长、项目工作流、资源库、待办与复盘', moduleKey: 'workbench' },
+  { key: 'app-article', group: 'app', groupLabel: '应用', title: '博客应用', sub: '文章列表 / 创作 / 分类 / 标签 / 留言板审核', moduleKey: 'article' },
   { key: 'app-worklog', group: 'app', groupLabel: '应用', title: '工作日志', sub: 'Markdown 分栏文档工作台', moduleKey: 'worklog' },
-  { key: 'app-guestbook', group: 'app', groupLabel: '应用', title: '留言板', sub: '访客留言审核与回复', moduleKey: 'guestbook' },
-  { key: 'app-log', group: 'app', groupLabel: '应用', title: '日志', sub: '文章/系统数据可视化与操作日志', moduleKey: 'log' },
-  { key: 'app-system', group: 'app', groupLabel: '应用', title: '系统管理', sub: '黑名单 / 游客 / 菜单管理', moduleKey: 'system' },
+  { key: 'app-log', group: 'app', groupLabel: '应用', title: '日志', sub: '博客应用/系统数据、操作日志与回调日志', moduleKey: 'log' },
+  { key: 'app-system', group: 'app', groupLabel: '应用', title: '系统管理', sub: '黑名单 / 游客 / 菜单管理 / 权限管理', moduleKey: 'system' },
   { key: 'app-files', group: 'app', groupLabel: '应用', title: '文件夹（文件中心）', sub: '文件上传、图片预览与外链管理', moduleKey: 'files' },
   { key: 'app-trash', group: 'app', groupLabel: '应用', title: '垃圾桶（回收站）', sub: '统一还原或彻底清理已删除数据', moduleKey: 'trash' },
-  { key: 'app-home', group: 'app', groupLabel: '应用', title: '设置', sub: '个人资料与账户信息', moduleKey: 'home' },
+  { key: 'app-settings', group: 'app', groupLabel: '应用', title: '设置', sub: '壁纸、Dock 位置、顶部任务栏、桌面组件与上传限制', moduleKey: 'settings' },
 ]
 
 const flatResults = computed(() => {

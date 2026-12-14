@@ -6,13 +6,13 @@ export const DOCK_UPDATED_EVENT = 'raycake:dock-updated'
  * 可绑定的内置桌面窗口模块
  */
 export const DOCK_MODULE_OPTIONS = [
-	{ value: 'article', label: '文章管理窗口' },
+	{ value: 'article', label: '博客应用窗口（文章/分类/标签/留言板）' },
 	{ value: 'system', label: '系统管理窗口' },
-	{ value: 'log', label: '日志与数据看板窗口' },
-	{ value: 'guestbook', label: '留言板审核窗口' },
+	{ value: 'log', label: '日志与数据窗口' },
 	{ value: 'worklog', label: '工作日志（Markdown）窗口' },
 	{ value: 'workbench', label: '个人工作台窗口' },
-	{ value: 'home', label: '个人设置窗口' },
+	{ value: 'settings', label: '系统设置窗口' },
+	{ value: 'home', label: '个人资料窗口' },
 	{ value: 'external', label: '外部链接（新窗口打开）' },
 ]
 
@@ -42,7 +42,7 @@ export const PRESET_DOCK_ICONS = [
 export const DEFAULT_DOCK_ITEMS = [
 	{
 		id: 'default-article',
-		name: '文章管理',
+		name: '博客应用',
 		icon_url: '/icons/dock/notes.svg',
 		path_url: 'article',
 	},
@@ -57,12 +57,6 @@ export const DEFAULT_DOCK_ITEMS = [
 		name: '日志',
 		icon_url: '/icons/dock/logs.svg',
 		path_url: 'log',
-	},
-	{
-		id: 'default-guestbook',
-		name: '留言板',
-		icon_url: '/icons/dock/messages.svg',
-		path_url: 'guestbook',
 	},
 	{
 		id: 'default-worklog',

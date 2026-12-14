@@ -20,6 +20,9 @@
       </div>
     </div>
 
+    <!-- 全球访问 IP 定位世界地图 -->
+    <WorldIpMap :points="ipGeoPoints" />
+
     <!-- 近 7 天系统请求趋势 -->
     <div class="mac-card chart-card">
       <div class="card-header">
@@ -142,6 +145,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getSystemStats } from '../../../api/log'
+import WorldIpMap from './WorldIpMap.vue'
 
 const loading = ref(false)
 const hoverIdx = ref(null)
@@ -158,6 +162,7 @@ const overview = reactive({
 const dailyTrend = ref([])
 const topPaths = ref([])
 const topIps = ref([])
+const ipGeoPoints = ref([])
 
 const kpiCards = computed(() => [
   {
@@ -260,6 +265,7 @@ async function fetchStats() {
       dailyTrend.value = res.data.daily_trend || []
       topPaths.value = res.data.top_paths || []
       topIps.value = res.data.top_ips || []
+      ipGeoPoints.value = res.data.ip_geo_points || []
     } else {
       ElMessage.error(res?.msg || '获取系统统计失败')
     }
