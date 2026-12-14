@@ -123,4 +123,4 @@
 #### 10.4 系统全局参数配置
 - **上传策略统一管控**：支持可视化配置全局文件上传大小限制与允许的文件后缀白名单，配置直接作用于文件中心、文章插图与项目资源库上传入口，兼顾便捷与安全。
 
-![个性化设置中心](https://raw.githubusercontent.com/aeiac/RayCake_Admin_Blog/refs/heads/develop/RayCake/14_settings.png)
+![个性化设置中心](https://raw.githubusercontent.com/aeiac/RayCake_Admin_Blog/refs/heads/develop/RayCake/14-personalization.png)
